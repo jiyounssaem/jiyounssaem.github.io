@@ -316,19 +316,32 @@
     </main>
 
     <!-- 하단 푸터 -->
-    <footer class="text-center text-sm text-muted/80 pt-8">
-      @jiyounssaem · 지윤쌤
+    <footer class="text-center text-sm text-muted/80 pt-8 flex items-center justify-center gap-3 flex-wrap">
+      <span>@jiyounssaem · 지윤쌤</span>
+      <span class="text-ink/20">|</span>
+      <span id="db-status-badge" class="inline-flex items-center gap-1.5 text-xs text-muted/75">
+        <span class="w-2 h-2 rounded-full bg-ink/25 inline-block"></span>
+        <span>연결 중</span>
+      </span>
+      <button id="admin-status-home" type="button" onclick="openAdminModal()" class="inline-flex items-center gap-1 text-xs text-muted/70 hover:text-ink transition px-2.5 py-1 rounded-full border border-ink/10 bg-paper/70">
+        <span>관리자</span>
+      </button>
     </footer>
   </div>
 
   <!-- ==================== 2. 펼쳐진 바인더/노트 화면 ==================== -->
   <div id="binder-view" class="hidden min-h-screen px-3 sm:px-6 lg:px-10 py-4 sm:py-8 max-w-6xl mx-auto">
-    <!-- 상단 바: 돌아가기 + 인덱스 탭 (모바일 터치 영역 44px 이상 확보) -->
+    <!-- 상단 바: 돌아가기 + 관리자 + 인덱스 탭 (모바일 터치 영역 44px 이상 확보) -->
     <div class="flex flex-col md:flex-row md:items-end justify-between gap-2.5 sm:gap-3 mb-0">
-      <button onclick="goHome()" class="self-start inline-flex items-center gap-2 px-4 min-h-[44px] rounded-xl bg-paper border border-ink/10 text-ink/80 hover:text-ink hover:bg-cream transition shadow-sm mb-1 md:mb-3 text-sm sm:text-base">
-        <span>←</span>
-        <span>돌아가기</span>
-      </button>
+      <div class="flex items-center gap-2 self-start mb-1 md:mb-3">
+        <button onclick="goHome()" class="inline-flex items-center gap-2 px-4 min-h-[44px] rounded-xl bg-paper border border-ink/10 text-ink/80 hover:text-ink hover:bg-cream transition shadow-sm text-sm sm:text-base">
+          <span>←</span>
+          <span>돌아가기</span>
+        </button>
+        <button id="admin-status-binder" type="button" onclick="openAdminModal()" class="inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-xl bg-paper/85 border border-ink/10 text-muted hover:text-ink hover:bg-cream transition shadow-sm text-xs sm:text-sm">
+          <span>관리자</span>
+        </button>
+      </div>
 
       <!-- 아날로그 인덱스 탭 -->
       <nav class="flex items-end gap-1.5 overflow-x-auto pb-0 no-scrollbar -mx-1 px-1" aria-label="바인더 인덱스 탭">
@@ -361,12 +374,29 @@
     <div class="bg-paper rounded-3xl border border-ink/10 max-w-md w-full p-6 sm:p-7 shadow-2xl animate-page" onclick="event.stopPropagation()">
       <div class="flex items-center justify-between mb-5">
         <h3 class="text-2xl text-ink">사진 · 영상 올리기</h3>
-        <button onclick="closeUploadModal()" class="w-8 h-8 rounded-full hover:bg-cream flex items-center justify-center text-muted">✕</button>
+        <button type="button" onclick="closeUploadModal()" class="w-8 h-8 rounded-full hover:bg-cream flex items-center justify-center text-muted">✕</button>
       </div>
+
+      <!-- 사진 파일 / 영상 링크 전환 (Firebase 무료 플랜 유지용) -->
+      <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-cream/80 border border-ink/10 mb-4">
+        <button id="upload-tab-photo" type="button" onclick="switchUploadMode('photo')" class="py-2 rounded-xl text-sm bg-paper text-ink shadow-sm border border-ink/10 transition">
+          사진 올리기
+        </button>
+        <button id="upload-tab-video" type="button" onclick="switchUploadMode('video')" class="py-2 rounded-xl text-sm text-muted hover:text-ink transition">
+          영상 링크 올리기
+        </button>
+      </div>
+
       <form id="upload-form" class="space-y-4">
-        <div>
-          <label class="block text-sm text-muted mb-1">파일 선택 (사진 또는 영상)</label>
-          <input id="upload-file" type="file" accept="image/*,video/*" required class="w-full text-sm text-muted file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-skysoft/70 file:text-ink hover:file:bg-skysoft cursor-pointer" />
+        <div id="upload-photo-field">
+          <label class="block text-sm text-muted mb-1">사진 파일 선택 (자동 압축 저장)</label>
+          <input id="upload-file" type="file" accept="image/*" required class="w-full text-sm text-muted file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-skysoft/70 file:text-ink hover:file:bg-skysoft cursor-pointer" />
+          <p class="text-xs text-muted/80 mt-1">모바일에서 찍은 사진도 자동으로 가볍게 줄여 저장해요.</p>
+        </div>
+        <div id="upload-video-field" class="hidden">
+          <label class="block text-sm text-muted mb-1">영상 링크 (유튜브 또는 구글 드라이브)</label>
+          <input id="upload-video-url" type="url" placeholder="https://youtu.be/... 또는 드라이브 공유 링크" class="w-full px-4 py-2.5 rounded-xl bg-cream/60 border border-ink/10 focus:outline-none focus:border-ink/30 text-sm" />
+          <p class="text-xs text-muted/80 mt-1">구글 드라이브는 '링크가 있는 모든 사용자 보기'로 설정해 주세요.</p>
         </div>
         <div>
           <label class="block text-sm text-muted mb-1">제목</label>
@@ -378,16 +408,38 @@
         </div>
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" onclick="closeUploadModal()" class="px-4 py-2 rounded-xl text-muted hover:bg-cream">취소</button>
-          <button type="submit" class="px-5 py-2 rounded-xl bg-ink text-paper hover:bg-ink/90 transition">추억 기록하기</button>
+          <button id="upload-submit-btn" type="submit" class="px-5 py-2 rounded-xl bg-ink text-paper hover:bg-ink/90 transition disabled:opacity-50">추억 기록하기</button>
         </div>
       </form>
     </div>
   </div>
 
+  <!-- ==================== 모달: 선생님 관리자 로그인/관리 ==================== -->
+  <div id="admin-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink/45 backdrop-blur-sm p-4" onclick="closeAdminModal(event)">
+    <div class="bg-paper rounded-3xl border border-ink/10 max-w-sm w-full p-6 sm:p-7 shadow-2xl animate-page" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-2xl text-ink">선생님 관리자 모드</h3>
+        <button type="button" onclick="closeAdminModal()" class="w-8 h-8 rounded-full hover:bg-cream flex items-center justify-center text-muted">✕</button>
+      </div>
+      <div id="admin-modal-content"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 모달: 삭제 확인 ==================== -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink/45 backdrop-blur-sm p-4" onclick="closeConfirmModal(event)">
+    <div class="bg-paper rounded-3xl border border-ink/10 max-w-xs w-full p-6 shadow-2xl animate-page text-center space-y-4" onclick="event.stopPropagation()">
+      <p id="confirm-message" class="text-lg text-ink break-keep">정말 삭제할까요?</p>
+      <div class="flex items-center justify-center gap-2">
+        <button type="button" onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl bg-cream text-muted hover:text-ink transition text-sm">취소</button>
+        <button id="confirm-delete-btn" type="button" onclick="executePendingDelete()" class="px-4 py-2 rounded-xl bg-rose-600 text-white hover:bg-rose-700 transition text-sm">삭제</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== 모달: 라이트박스 (크게 보기) ==================== -->
   <div id="lightbox-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink/60 backdrop-blur-sm p-4" onclick="closeLightbox(event)">
-    <div class="bg-paper rounded-3xl max-w-2xl w-full p-5 sm:p-7 shadow-2xl relative animate-page max-h-[90vh] overflow-y-auto" onclick="event.stopPropagation()">
-      <button onclick="closeLightbox()" class="absolute top-4 right-4 z-10 w-9 h-9 rounded-full bg-cream hover:bg-kraft/50 flex items-center justify-center text-ink">✕</button>
+    <div class="bg-paper rounded-3xl max-w-2xl w-full p-5 sm:p-7 shadow-2xl relative animate-page" onclick="event.stopPropagation()">
+      <button type="button" onclick="closeLightbox()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-cream hover:bg-kraft/50 flex items-center justify-center text-ink z-10">✕</button>
       <div id="lightbox-body"></div>
     </div>
   </div>
@@ -397,7 +449,7 @@
 
   <script>
     /* =====================================================================
-     * 데이터 상태 관리 (모든 더미 데이터 제거됨)
+     * 데이터 상태 관리
      * ===================================================================== */
     const POSTIT_COLORS = [
       { id: 'butter', bg: 'bg-[#FAF0CA]', label: '노랑' },
@@ -415,6 +467,13 @@
       galleryFilter: 'all',
       diaryIndex: 0,
       selectedMonth: 3,
+
+      // Firebase 연결 및 관리자 상태
+      dbMode: 'connecting', // 'connecting' | 'firebase' | 'local'
+      isAdmin: false,
+      adminEmail: '',
+      uploadMode: 'photo',
+      pendingDelete: null,
 
       // 1. 방명록 데이터
       guestbook: [],
@@ -545,13 +604,13 @@
             <form id="guestbook-form" class="bg-cream/65 rounded-2xl border border-ink/10 p-5 space-y-3.5">
               <div>
                 <label class="block text-sm text-muted mb-1">이름</label>
-                <input id="gb-author" type="text" required placeholder="예: 차지윤" class="w-full px-4 py-2.5 rounded-xl bg-paper border border-ink/10 focus:outline-none focus:border-ink/30 text-base" />
+                <input id="gb-author" type="text" required maxlength="30" placeholder="예: 차지윤" class="w-full px-4 py-2.5 rounded-xl bg-paper border border-ink/10 focus:outline-none focus:border-ink/30 text-base" />
               </div>
               <div>
                 <label class="block text-sm text-muted mb-1">남길 말</label>
-                <textarea id="gb-message" rows="4" required placeholder="함께여서 행복했던 순간들을 적어보세요..." class="w-full px-4 py-2.5 rounded-xl bg-paper border border-ink/10 focus:outline-none focus:border-ink/30 text-base resize-none"></textarea>
+                <textarea id="gb-message" rows="4" required maxlength="300" placeholder="함께여서 행복했던 순간들을 적어보세요..." class="w-full px-4 py-2.5 rounded-xl bg-paper border border-ink/10 focus:outline-none focus:border-ink/30 text-base resize-none"></textarea>
               </div>
-              <button type="submit" class="w-full py-2.5 rounded-xl bg-ink text-paper hover:bg-ink/90 transition text-base shadow-sm">
+              <button id="gb-submit-btn" type="submit" class="w-full py-2.5 rounded-xl bg-ink text-paper hover:bg-ink/90 transition text-base shadow-sm disabled:opacity-50">
                 흔적 남기기
               </button>
             </form>
@@ -560,45 +619,82 @@
           <!-- 오른쪽: 빈 종이 위에 연필로 자유롭게 적힌 방명록 -->
           <div class="lg:col-span-7 space-y-3">
             <div class="flex items-center justify-between px-1">
-              <h3 class="text-xl text-ink">지나간 흔적 <span class="text-muted text-base">(${state.guestbook.length})</span></h3>
+              <h3 class="text-xl text-ink">지나간 흔적 <span id="guestbook-count" class="text-muted text-base">(${state.guestbook.length})</span></h3>
             </div>
 
-            <div class="blank-sketch-paper rounded-2xl border border-ink/15 p-6 sm:p-8 min-h-[420px] max-h-[580px] overflow-y-auto relative">
-              ${state.guestbook.length === 0
-                ? `<div class="h-64 flex items-center justify-center pencil-ink opacity-60 text-lg">빈 종이에 첫 번째 한마디를 적어보세요...</div>`
-                : `<div class="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-7 pt-2">
-                    ${state.guestbook.map((entry, idx) => {
-                      const angle = entry.rotate !== undefined ? entry.rotate : (idx % 2 === 0 ? -0.9 : 0.9);
-                      return `
-                        <article class="pencil-ink relative pb-4 border-b border-dashed border-ink/15" style="transform: rotate(${angle}deg);">
-                          <p class="text-lg sm:text-xl leading-relaxed break-keep">“${escapeHtml(entry.message)}”</p>
-                          <div class="mt-2.5 flex items-center justify-end gap-2 text-sm opacity-75">
-                            <span>- ${escapeHtml(entry.author)}</span>
-                            <span class="text-xs opacity-70">(${escapeHtml(entry.date)})</span>
-                          </div>
-                        </article>
-                      `;
-                    }).join('')}
-                  </div>`
-              }
-            </div>
+            <div id="guestbook-list-wrap" class="blank-sketch-paper rounded-2xl border border-ink/15 p-6 sm:p-8 min-h-[420px] max-h-[580px] overflow-y-auto relative"></div>
           </div>
         </div>
       `;
 
-      document.getElementById('guestbook-form').addEventListener('submit', e => {
+      updateGuestbookList();
+
+      document.getElementById('guestbook-form').addEventListener('submit', async e => {
         e.preventDefault();
         const author = document.getElementById('gb-author').value.trim();
         const message = document.getElementById('gb-message').value.trim();
+        const submitBtn = document.getElementById('gb-submit-btn');
         if (!author || !message) return;
 
         const now = new Date();
         const date = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
         const rotate = Number((Math.random() * 2.6 - 1.3).toFixed(1));
-        state.guestbook.unshift({ id: Date.now(), author, date, message, rotate });
-        showToast('빈 종이에 연필로 한마디가 적혔어요!');
-        renderCurrentTab();
+        const entry = { author, date, message, rotate, createdAtMs: Date.now() };
+
+        try {
+          if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.textContent = '남기는 중...';
+          }
+          if (state.dbMode === 'firebase' && window.dbBridge) {
+            await window.dbBridge.saveGuestbook(entry);
+          } else {
+            state.guestbook.unshift({ id: String(Date.now()), ...entry });
+            updateGuestbookList();
+          }
+          document.getElementById('guestbook-form').reset();
+          showToast('빈 종이에 연필로 한마디가 적혔어요!');
+        } catch (err) {
+          console.error('방명록 저장 오류:', err);
+          showToast('저장에 실패했어요. 잠시 후 다시 시도해 주세요.');
+        } finally {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = '흔적 남기기';
+          }
+        }
       });
+    }
+
+    function updateGuestbookList() {
+      const countEl = document.getElementById('guestbook-count');
+      const wrap = document.getElementById('guestbook-list-wrap');
+      if (countEl) countEl.textContent = `(${state.guestbook.length})`;
+      if (!wrap) return;
+
+      wrap.innerHTML = state.guestbook.length === 0
+        ? `<div class="h-64 flex items-center justify-center pencil-ink opacity-60 text-lg">빈 종이에 첫 번째 한마디를 적어보세요...</div>`
+        : `<div class="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-7 pt-2">
+            ${state.guestbook.map((entry, idx) => {
+              const angle = entry.rotate !== undefined ? entry.rotate : (idx % 2 === 0 ? -0.9 : 0.9);
+              return `
+                <article class="pencil-ink relative pb-4 border-b border-dashed border-ink/15" style="transform: rotate(${angle}deg);">
+                  ${state.isAdmin
+                    ? `<button type="button" data-type="guestbook" data-id="${escapeHtml(String(entry.id))}" onclick="requestDeleteFromEl(this)"
+                        class="absolute -top-2 right-0 px-2 py-0.5 rounded-full bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs transition">
+                        삭제
+                      </button>`
+                    : ''
+                  }
+                  <p class="text-lg sm:text-xl leading-relaxed break-keep ${state.isAdmin ? 'pr-10' : ''}">“${escapeHtml(entry.message)}”</p>
+                  <div class="mt-2.5 flex items-center justify-end gap-2 text-sm opacity-75">
+                    <span>- ${escapeHtml(entry.author)}</span>
+                    <span class="text-xs opacity-70">(${escapeHtml(entry.date)})</span>
+                  </div>
+                </article>
+              `;
+            }).join('')}
+          </div>`;
     }
 
     /* =====================================================================
@@ -683,9 +779,16 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
+    // 입력 중인 내용을 유지하면서 포스트잇 색상 버튼만 갱신
     function selectPostitColor(bgClass) {
       state.selectedPostitColor = bgClass;
-      renderCurrentTab();
+      document.querySelectorAll('.postit-color-btn').forEach(btn => {
+        const active = btn.dataset.color === bgClass;
+        btn.classList.toggle('border-ink', active);
+        btn.classList.toggle('scale-110', active);
+        btn.classList.toggle('shadow-sm', active);
+        btn.classList.toggle('border-ink/15', !active);
+      });
     }
 
     function renderStudentBoard(container, studentId) {
@@ -709,7 +812,7 @@
                 <h2 class="text-2xl sm:text-3xl text-ink">${escapeHtml(student.name)}</h2>
               </div>
             </div>
-            <span class="px-3.5 py-1.5 rounded-full bg-peach/45 text-sm text-ink border border-ink/10">
+            <span id="postit-count-badge" class="px-3.5 py-1.5 rounded-full bg-peach/45 text-sm text-ink border border-ink/10">
               붙은 쪽지 ${student.notes.length}장
             </span>
           </div>
@@ -722,7 +825,8 @@
                 <div class="flex items-center gap-2.5">
                   ${POSTIT_COLORS.map(c => `
                     <button type="button" onclick="selectPostitColor('${c.bg}')" title="${c.label}"
-                      class="w-8 h-8 rounded-full ${c.bg} border-2 transition ${state.selectedPostitColor === c.bg ? 'border-ink scale-110 shadow-sm' : 'border-ink/15'}">
+                      class="postit-color-btn w-8 h-8 rounded-full ${c.bg} border-2 transition ${state.selectedPostitColor === c.bg ? 'border-ink scale-110 shadow-sm' : 'border-ink/15'}"
+                      data-color="${c.bg}">
                     </button>
                   `).join('')}
                 </div>
@@ -737,68 +841,102 @@
                 <textarea id="pi-message" rows="4" required maxlength="200" placeholder="${escapeHtml(student.name)}에게 따뜻한 한마디를 남겨주세요..."
                   class="w-full px-4 py-2.5 rounded-xl bg-paper border border-ink/10 focus:outline-none focus:border-ink/30 text-base resize-none"></textarea>
               </div>
-              <button type="submit" class="w-full py-2.5 rounded-xl bg-ink text-paper hover:bg-ink/90 transition text-base shadow-sm">
+              <button id="pi-submit-btn" type="submit" class="w-full py-2.5 rounded-xl bg-ink text-paper hover:bg-ink/90 transition text-base shadow-sm disabled:opacity-50">
                 포스트잇 붙이기
               </button>
             </form>
 
             <!-- 오른쪽: 포스트잇 보드 (각 포스트잇 상단에 마스킹 테이프 장식) -->
-            <div class="lg:col-span-8 bg-cream/45 rounded-2xl border border-dashed border-ink/15 p-5 sm:p-7 min-h-[360px]">
-              ${student.notes.length === 0
-                ? `<div class="h-64 flex flex-col items-center justify-center text-center text-muted space-y-1">
-                    <p class="text-xl">아직 붙은 포스트잇이 없어요.</p>
-                    <p class="text-sm">${escapeHtml(student.name)}에게 첫 번째 포스트잇을 붙여주세요!</p>
-                  </div>`
-                : `<div class="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-3">
-                    ${student.notes.map(note => `
-                      <article class="postit-note ${note.color} rounded-2xl p-5 pt-7 border border-ink/10 relative flex flex-col justify-between min-h-[160px]" style="transform: rotate(${note.rotate}deg);">
-                        <div class="washi-tape -top-2.5 left-1/2 -translate-x-1/2"></div>
-                        <p class="text-lg text-ink leading-relaxed break-keep whitespace-pre-wrap">${escapeHtml(note.message)}</p>
-                        <div class="mt-4 pt-2 border-t border-ink/10 flex items-center justify-between text-xs text-ink/70">
-                          <span>From. ${escapeHtml(note.from)}</span>
-                          <span>${escapeHtml(note.date)}</span>
-                        </div>
-                      </article>
-                    `).join('')}
-                  </div>`
-              }
-            </div>
+            <div id="postit-list-wrap" class="lg:col-span-8 bg-cream/45 rounded-2xl border border-dashed border-ink/15 p-5 sm:p-7 min-h-[360px]"></div>
           </div>
         </div>
       `;
 
-      document.getElementById('postit-form').addEventListener('submit', e => {
+      updatePostitList(studentId);
+
+      document.getElementById('postit-form').addEventListener('submit', async e => {
         e.preventDefault();
         const from = document.getElementById('pi-from').value.trim();
         const message = document.getElementById('pi-message').value.trim();
+        const submitBtn = document.getElementById('pi-submit-btn');
         if (!from || !message) return;
 
         const now = new Date();
         const date = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
         const rotate = Number((Math.random() * 4 - 2).toFixed(1));
-
-        student.notes.unshift({
-          id: Date.now(),
+        const note = {
+          studentId: student.id,
           from,
           message,
           color: state.selectedPostitColor,
           date,
-          rotate
-        });
+          rotate,
+          createdAtMs: Date.now()
+        };
 
-        showToast(`${student.name}의 편지함에 포스트잇을 붙였어요!`);
-        renderCurrentTab();
+        try {
+          if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.textContent = '붙이는 중...';
+          }
+          if (state.dbMode === 'firebase' && window.dbBridge) {
+            await window.dbBridge.savePostit(note);
+          } else {
+            student.notes.unshift({ id: String(Date.now()), ...note });
+            updatePostitList(studentId);
+          }
+          document.getElementById('postit-form').reset();
+          showToast(`${student.name}의 편지함에 포스트잇을 붙였어요!`);
+        } catch (err) {
+          console.error('포스트잇 저장 오류:', err);
+          showToast('포스트잇 저장에 실패했어요. 잠시 후 다시 시도해 주세요.');
+        } finally {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = '포스트잇 붙이기';
+          }
+        }
       });
+    }
+
+    function updatePostitList(studentId) {
+      const student = state.students.find(s => s.id === studentId);
+      const badge = document.getElementById('postit-count-badge');
+      const wrap = document.getElementById('postit-list-wrap');
+      if (!student || !wrap) return;
+
+      if (badge) badge.textContent = `붙은 쪽지 ${student.notes.length}장`;
+
+      wrap.innerHTML = student.notes.length === 0
+        ? `<div class="h-64 flex flex-col items-center justify-center text-center text-muted space-y-1">
+            <p class="text-xl">아직 붙은 포스트잇이 없어요.</p>
+            <p class="text-sm">${escapeHtml(student.name)}에게 첫 번째 포스트잇을 붙여주세요!</p>
+          </div>`
+        : `<div class="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-3">
+            ${student.notes.map(note => `
+              <article class="postit-note ${escapeHtml(note.color || 'bg-[#FAF0CA]')} rounded-2xl p-5 pt-7 border border-ink/10 relative flex flex-col justify-between min-h-[160px]" style="transform: rotate(${Number(note.rotate) || 0}deg);">
+                <div class="washi-tape -top-2.5 left-1/2 -translate-x-1/2"></div>
+                ${state.isAdmin
+                  ? `<button type="button" data-type="postit" data-id="${escapeHtml(String(note.id))}" onclick="requestDeleteFromEl(this)"
+                      class="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-paper/85 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs transition z-10">
+                      삭제
+                    </button>`
+                  : ''
+                }
+                <p class="text-lg text-ink leading-relaxed break-keep whitespace-pre-wrap">${escapeHtml(note.message)}</p>
+                <div class="mt-4 pt-2 border-t border-ink/10 flex items-center justify-between text-xs text-ink/70">
+                  <span>From. ${escapeHtml(note.from)}</span>
+                  <span>${escapeHtml(note.date)}</span>
+                </div>
+              </article>
+            `).join('')}
+          </div>`;
     }
 
     /* =====================================================================
      * 3. 사진첩 (우리들의 순간들 - 사진 & 영상 업로드 + 필터 + 라이트박스)
      * ===================================================================== */
     function renderGallery(container) {
-      const filtered = state.gallery.filter(item =>
-        state.galleryFilter === 'all' ? true : item.type === state.galleryFilter
-      );
-
       container.innerHTML = `
         <div class="space-y-6">
           <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
@@ -827,48 +965,106 @@
           </div>
 
           <!-- 갤러리 목록 -->
-          ${filtered.length === 0
-            ? `<div class="rounded-2xl bg-cream/45 border border-dashed border-ink/15 py-16 px-4 text-center text-muted space-y-1.5">
-                <p class="text-xl">아직 올라온 사진이나 영상이 없어요.</p>
-                <p class="text-sm">오른쪽 위 버튼을 눌러 우리 반의 소중한 순간을 기록해 보세요!</p>
-              </div>`
-            : `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 pt-2">
-                ${filtered.map(item => `
-                  <article onclick="openGalleryLightbox(${item.id})" class="cursor-pointer group bg-paper rounded-2xl border border-ink/10 p-3.5 pb-4 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all relative">
-                    <div class="washi-tape -top-2.5 left-1/2 -translate-x-1/2"></div>
-                    <div class="aspect-[4/3] rounded-xl overflow-hidden bg-cream relative flex items-center justify-center">
-                      ${item.type === 'video'
-                        ? `<video src="${item.url}" class="w-full h-full object-cover" muted playsinline></video>
-                           <span class="absolute bottom-2 right-2 px-2.5 py-0.5 rounded-full bg-ink/75 text-paper text-xs">영상 ▶</span>`
-                        : `<img src="${item.url}" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />`
-                      }
-                    </div>
-                    <div class="mt-3 px-1">
-                      <h3 class="text-lg text-ink truncate">${escapeHtml(item.title)}</h3>
-                      <p class="text-xs text-muted mt-0.5">${escapeHtml(item.date)}</p>
-                    </div>
-                  </article>
-                `).join('')}
-              </div>`
-          }
+          <div id="gallery-list-wrap"></div>
         </div>
       `;
+
+      updateGalleryList();
+    }
+
+    function updateGalleryList() {
+      const wrap = document.getElementById('gallery-list-wrap');
+      if (!wrap) return;
+
+      const filtered = state.gallery.filter(item =>
+        state.galleryFilter === 'all' ? true : item.type === state.galleryFilter
+      );
+
+      wrap.innerHTML = filtered.length === 0
+        ? `<div class="rounded-2xl bg-cream/45 border border-dashed border-ink/15 py-16 px-4 text-center text-muted space-y-1.5">
+            <p class="text-xl">아직 올라온 사진이나 영상이 없어요.</p>
+            <p class="text-sm">오른쪽 위 버튼을 눌러 우리 반의 소중한 순간을 기록해 보세요!</p>
+          </div>`
+        : `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 pt-2">
+            ${filtered.map(item => {
+              const safePhoto = sanitizeMediaUrl(item.mediaUrl || item.url || '');
+              const safeId = escapeHtml(String(item.id));
+              return `
+                <article data-id="${safeId}" onclick="openGalleryLightbox(this.dataset.id)" class="cursor-pointer group bg-paper rounded-2xl border border-ink/10 p-3.5 pb-4 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all relative">
+                  <div class="washi-tape -top-2.5 left-1/2 -translate-x-1/2"></div>
+                  ${state.isAdmin
+                    ? `<button type="button" data-type="gallery" data-id="${safeId}" onclick="event.stopPropagation(); requestDeleteFromEl(this)"
+                        class="absolute top-2.5 right-2.5 z-20 px-2.5 py-1 rounded-full bg-paper/95 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs shadow-sm transition">
+                        삭제
+                      </button>`
+                    : ''
+                  }
+                  <div class="aspect-[4/3] rounded-xl overflow-hidden bg-cream relative flex items-center justify-center">
+                    ${item.type === 'video'
+                      ? `<div class="w-full h-full bg-skysoft/35 flex flex-col items-center justify-center text-ink/75 gap-2">
+                           <div class="w-12 h-12 rounded-full bg-paper/90 border border-ink/10 flex items-center justify-center shadow-sm">
+                             <svg class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                           </div>
+                           <span class="text-xs px-2.5 py-0.5 rounded-full bg-paper/80 border border-ink/10">영상 보기</span>
+                         </div>`
+                      : `<img src="${safePhoto}" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />`
+                    }
+                  </div>
+                  <div class="mt-3 px-1">
+                    <h3 class="text-lg text-ink truncate">${escapeHtml(item.title)}</h3>
+                    <p class="text-xs text-muted mt-0.5">${escapeHtml(item.date)}</p>
+                  </div>
+                </article>
+              `;
+            }).join('')}
+          </div>`;
     }
 
     function openGalleryLightbox(id) {
-      const item = state.gallery.find(g => g.id === id);
+      const item = state.gallery.find(g => String(g.id) === String(id));
       if (!item) return;
 
       const body = document.getElementById('lightbox-body');
+      const safeEmbed = sanitizeExternalUrl(item.embedUrl || '');
+      const safeLink = sanitizeExternalUrl(item.linkUrl || '');
+      const safePhoto = sanitizeMediaUrl(item.mediaUrl || item.url || '');
+      const safeId = escapeHtml(String(item.id));
+
+      let mediaHtml = '';
+      if (item.type === 'video') {
+        if (safeEmbed) {
+          mediaHtml = `<div class="aspect-video w-full rounded-2xl overflow-hidden bg-ink/90"><iframe src="${safeEmbed}" class="w-full h-full" allowfullscreen allow="autoplay; encrypted-media"></iframe></div>`;
+        } else if (safeLink) {
+          mediaHtml = `<div class="rounded-2xl bg-cream py-12 px-6 text-center space-y-3">
+            <p class="text-lg text-ink">외부 링크 영상이에요.</p>
+            <a href="${safeLink}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-ink text-paper hover:bg-ink/90 transition text-sm">영상 열기 ↗</a>
+          </div>`;
+        }
+      } else {
+        mediaHtml = `<img src="${safePhoto}" alt="${escapeHtml(item.title)}" class="w-full max-h-[65vh] object-contain rounded-2xl bg-cream" />`;
+      }
+
       body.innerHTML = `
         <div class="space-y-4 pt-2">
-          ${item.type === 'video'
-            ? `<video src="${item.url}" controls autoplay class="w-full max-h-[65vh] rounded-2xl bg-ink/90"></video>`
-            : `<img src="${item.url}" alt="${escapeHtml(item.title)}" class="w-full max-h-[65vh] object-contain rounded-2xl bg-cream" />`
-          }
-          <div class="flex items-center justify-between gap-2 px-1">
-            <h3 class="text-2xl text-ink">${escapeHtml(item.title)}</h3>
-            <span class="text-sm text-muted">${escapeHtml(item.date)}</span>
+          ${mediaHtml}
+          <div class="flex items-center justify-between gap-3 px-1 flex-wrap">
+            <div>
+              <h3 class="text-2xl text-ink">${escapeHtml(item.title)}</h3>
+              <span class="text-sm text-muted">${escapeHtml(item.date)}</span>
+            </div>
+            <div class="flex items-center gap-2">
+              ${item.type === 'video' && safeLink
+                ? `<a href="${safeLink}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-1.5 rounded-full bg-skysoft/70 hover:bg-skysoft text-xs text-ink transition">새 창으로 열기 ↗</a>`
+                : ''
+              }
+              ${state.isAdmin
+                ? `<button type="button" data-type="gallery" data-id="${safeId}" onclick="requestDeleteFromEl(this)"
+                    class="px-3.5 py-1.5 rounded-full bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs transition">
+                    삭제
+                  </button>`
+                : ''
+              }
+            </div>
           </div>
         </div>
       `;
@@ -1072,8 +1268,41 @@
     }
 
     /* =====================================================================
-     * 모달 (업로드 / 라이트박스) 및 유틸리티
+     * 모달 (업로드 / 관리자 / 삭제확인 / 라이트박스) 및 유틸리티
      * ===================================================================== */
+    function switchUploadMode(mode) {
+      state.uploadMode = mode;
+      const photoBtn = document.getElementById('upload-tab-photo');
+      const videoBtn = document.getElementById('upload-tab-video');
+      const photoField = document.getElementById('upload-photo-field');
+      const videoField = document.getElementById('upload-video-field');
+      const fileInput = document.getElementById('upload-file');
+      const urlInput = document.getElementById('upload-video-url');
+
+      const activeClass = ['bg-paper', 'text-ink', 'shadow-sm', 'border', 'border-ink/10'];
+      const inactiveClass = ['text-muted'];
+
+      if (mode === 'video') {
+        videoBtn.classList.add(...activeClass);
+        videoBtn.classList.remove(...inactiveClass);
+        photoBtn.classList.remove(...activeClass);
+        photoBtn.classList.add(...inactiveClass);
+        photoField.classList.add('hidden');
+        videoField.classList.remove('hidden');
+        fileInput.required = false;
+        urlInput.required = true;
+      } else {
+        photoBtn.classList.add(...activeClass);
+        photoBtn.classList.remove(...inactiveClass);
+        videoBtn.classList.remove(...activeClass);
+        videoBtn.classList.add(...inactiveClass);
+        videoField.classList.add('hidden');
+        photoField.classList.remove('hidden');
+        fileInput.required = true;
+        urlInput.required = false;
+      }
+    }
+
     function openUploadModal() {
       const modal = document.getElementById('upload-modal');
       const dateInput = document.getElementById('upload-date');
@@ -1081,6 +1310,7 @@
         const now = new Date();
         dateInput.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
       }
+      switchUploadMode(state.uploadMode || 'photo');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
     }
@@ -1093,30 +1323,292 @@
       document.getElementById('upload-form').reset();
     }
 
-    document.getElementById('upload-form').addEventListener('submit', e => {
+    // 사진을 Firestore 무료 저장 한도(1MB) 안에 들어가도록 자동 압축
+    async function compressImageToDataUrl(file) {
+      const objectUrl = URL.createObjectURL(file);
+      try {
+        const img = await new Promise((resolve, reject) => {
+          const el = new Image();
+          el.onload = () => resolve(el);
+          el.onerror = () => reject(new Error('이미지 로드 실패'));
+          el.src = objectUrl;
+        });
+
+        const presets = [
+          { maxDim: 1080, quality: 0.78 },
+          { maxDim: 820, quality: 0.66 },
+          { maxDim: 640, quality: 0.55 },
+        ];
+
+        for (const { maxDim, quality } of presets) {
+          let w = img.naturalWidth;
+          let h = img.naturalHeight;
+          if (Math.max(w, h) > maxDim) {
+            const scale = maxDim / Math.max(w, h);
+            w = Math.round(w * scale);
+            h = Math.round(h * scale);
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL('image/jpeg', quality);
+          if (dataUrl.length <= 720000) return dataUrl;
+        }
+        throw new Error('이미지 용량이 너무 큽니다.');
+      } finally {
+        URL.revokeObjectURL(objectUrl);
+      }
+    }
+
+    // 유튜브·구글 드라이브 링크를 임베드 주소로 변환
+    function parseVideoUrl(rawUrl) {
+      const safe = sanitizeExternalUrl(rawUrl);
+      if (!safe) return { linkUrl: '', embedUrl: '' };
+
+      // YouTube
+      const ytMatch = safe.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+      if (ytMatch) {
+        return { linkUrl: safe, embedUrl: `https://www.youtube.com/embed/${ytMatch[1]}` };
+      }
+
+      // Google Drive
+      const gdMatch = safe.match(/drive\.google\.com\/(?:file\/d\/|open\?id=)([A-Za-z0-9_-]+)/);
+      if (gdMatch) {
+        return { linkUrl: safe, embedUrl: `https://drive.google.com/file/d/${gdMatch[1]}/preview` };
+      }
+
+      return { linkUrl: safe, embedUrl: '' };
+    }
+
+    document.getElementById('upload-form').addEventListener('submit', async e => {
       e.preventDefault();
-      const fileInput = document.getElementById('upload-file');
       const title = document.getElementById('upload-title').value.trim();
       const rawDate = document.getElementById('upload-date').value;
-      const file = fileInput.files[0];
-      if (!file || !title || !rawDate) return;
+      const submitBtn = document.getElementById('upload-submit-btn');
+      if (!title || !rawDate) return;
 
-      const isVideo = file.type.startsWith('video/');
-      const url = URL.createObjectURL(file);
       const date = rawDate.replace(/-/g, '.');
 
-      state.gallery.unshift({
-        id: Date.now(),
-        type: isVideo ? 'video' : 'photo',
-        title,
-        date,
-        url
-      });
+      try {
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.textContent = '기록하는 중...';
+        }
 
-      closeUploadModal();
-      showToast(isVideo ? '영상이 사진첩에 기록되었어요!' : '사진이 사진첩에 기록되었어요!');
-      renderCurrentTab();
+        let item = null;
+        if (state.uploadMode === 'video') {
+          const rawUrl = document.getElementById('upload-video-url').value.trim();
+          const { linkUrl, embedUrl } = parseVideoUrl(rawUrl);
+          if (!linkUrl) {
+            showToast('http:// 또는 https://로 시작하는 영상 링크를 입력해 주세요.');
+            return;
+          }
+          item = { type: 'video', title, date, mediaUrl: '', linkUrl, embedUrl, createdAtMs: Date.now() };
+        } else {
+          const file = document.getElementById('upload-file').files[0];
+          if (!file || !file.type.startsWith('image/')) {
+            showToast('사진 파일을 선택해 주세요.');
+            return;
+          }
+          const dataUrl = await compressImageToDataUrl(file);
+          item = { type: 'photo', title, date, mediaUrl: dataUrl, linkUrl: '', embedUrl: '', createdAtMs: Date.now() };
+        }
+
+        if (state.dbMode === 'firebase' && window.dbBridge) {
+          await window.dbBridge.saveGallery(item);
+        } else {
+          state.gallery.unshift({ id: String(Date.now()), ...item });
+          updateGalleryList();
+        }
+
+        closeUploadModal();
+        showToast(item.type === 'video' ? '영상이 사진첩에 기록되었어요!' : '사진이 사진첩에 기록되었어요!');
+      } catch (err) {
+        console.error('사진첩 업로드 오류:', err);
+        showToast('올리기에 실패했어요. JPG·PNG 파일이나 링크를 확인해 주세요.');
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = '추억 기록하기';
+        }
+      }
     });
+
+    /* --- 관리자 모드 & 삭제 확인 모달 --- */
+    function updateDbStatusUI() {
+      const badge = document.getElementById('db-status-badge');
+      if (!badge) return;
+      if (state.dbMode === 'firebase') {
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span><span>실시간 공유 중</span>`;
+      } else if (state.dbMode === 'local') {
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400 inline-block"></span><span>설정 대기(임시)</span>`;
+      } else {
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-ink/25 inline-block"></span><span>연결 중</span>`;
+      }
+    }
+
+    function updateAdminUI() {
+      const homeBtn = document.getElementById('admin-status-home');
+      const binderBtn = document.getElementById('admin-status-binder');
+      if (state.isAdmin) {
+        if (homeBtn) {
+          homeBtn.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-500 inline-block"></span><span>관리자 ON</span>`;
+          homeBtn.className = 'inline-flex items-center gap-1.5 text-xs text-rose-700 transition px-2.5 py-1 rounded-full border border-rose-200 bg-rose-50';
+        }
+        if (binderBtn) {
+          binderBtn.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-500 inline-block"></span><span>관리자 ON</span>`;
+          binderBtn.className = 'inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-xl bg-rose-50 border border-rose-200 text-rose-700 transition shadow-sm text-xs sm:text-sm';
+        }
+      } else {
+        if (homeBtn) {
+          homeBtn.innerHTML = `<span>관리자</span>`;
+          homeBtn.className = 'inline-flex items-center gap-1 text-xs text-muted/70 hover:text-ink transition px-2.5 py-1 rounded-full border border-ink/10 bg-paper/70';
+        }
+        if (binderBtn) {
+          binderBtn.innerHTML = `<span>관리자</span>`;
+          binderBtn.className = 'inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-xl bg-paper/85 border border-ink/10 text-muted hover:text-ink hover:bg-cream transition shadow-sm text-xs sm:text-sm';
+        }
+      }
+
+      if (state.currentTab === 'guestbook') updateGuestbookList();
+      if (state.currentTab === 'rolling' && state.selectedStudentId !== null) updatePostitList(state.selectedStudentId);
+      if (state.currentTab === 'gallery') updateGalleryList();
+    }
+
+    function openAdminModal() {
+      const modal = document.getElementById('admin-modal');
+      const content = document.getElementById('admin-modal-content');
+      if (state.isAdmin) {
+        content.innerHTML = `
+          <div class="space-y-4">
+            <div class="rounded-2xl bg-rose-50/80 border border-rose-200 p-4 text-sm text-ink space-y-1">
+              <p class="font-bold text-rose-700">관리자 모드가 켜져 있어요</p>
+              <p class="text-xs text-muted break-all">${escapeHtml(state.adminEmail || '로그인됨')}</p>
+              <p class="text-xs text-muted pt-1">방명록·편지함·사진첩의 모든 글 옆에 [삭제] 버튼이 표시됩니다.</p>
+            </div>
+            <button type="button" onclick="handleAdminLogout()" class="w-full py-2.5 rounded-xl bg-ink text-paper hover:bg-ink/90 transition text-sm">
+              관리자 모드 끄기 (로그아웃)
+            </button>
+          </div>
+        `;
+      } else {
+        content.innerHTML = `
+          <form id="admin-login-form" class="space-y-3.5">
+            <p class="text-sm text-muted">Firebase Authentication에 등록한 선생님 계정으로 로그인하면 글을 삭제할 수 있어요.</p>
+            <div>
+              <label class="block text-sm text-muted mb-1">선생님 이메일</label>
+              <input id="admin-email-input" type="email" required placeholder="teacher@example.com" class="w-full px-4 py-2.5 rounded-xl bg-cream/60 border border-ink/10 focus:outline-none focus:border-ink/30 text-sm" />
+            </div>
+            <div>
+              <label class="block text-sm text-muted mb-1">비밀번호</label>
+              <input id="admin-pw-input" type="password" required placeholder="관리자 비밀번호" class="w-full px-4 py-2.5 rounded-xl bg-cream/60 border border-ink/10 focus:outline-none focus:border-ink/30 text-sm" />
+            </div>
+            <button id="admin-login-btn" type="submit" class="w-full py-2.5 rounded-xl bg-ink text-paper hover:bg-ink/90 transition text-sm disabled:opacity-50">
+              로그인
+            </button>
+          </form>
+        `;
+        document.getElementById('admin-login-form').addEventListener('submit', async e => {
+          e.preventDefault();
+          const email = document.getElementById('admin-email-input').value.trim();
+          const pw = document.getElementById('admin-pw-input').value;
+          const btn = document.getElementById('admin-login-btn');
+          if (!email || !pw) return;
+
+          if (state.dbMode !== 'firebase' || !window.dbBridge) {
+            showToast('Firebase 설정이 완료된 뒤에 로그인할 수 있어요.');
+            return;
+          }
+          try {
+            btn.disabled = true;
+            btn.textContent = '로그인 중...';
+            await window.dbBridge.loginAdmin(email, pw);
+            closeAdminModal();
+            showToast('관리자 모드가 켜졌어요!');
+          } catch (err) {
+            console.error('관리자 로그인 오류:', err);
+            showToast('이메일 또는 비밀번호를 다시 확인해 주세요.');
+          } finally {
+            btn.disabled = false;
+            btn.textContent = '로그인';
+          }
+        });
+      }
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeAdminModal(event) {
+      if (event && event.target !== event.currentTarget) return;
+      const modal = document.getElementById('admin-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function handleAdminLogout() {
+      try {
+        if (window.dbBridge) await window.dbBridge.logoutAdmin();
+        closeAdminModal();
+        showToast('관리자 모드를 껐어요.');
+      } catch (err) {
+        console.error('로그아웃 오류:', err);
+      }
+    }
+
+    function requestDeleteFromEl(btn) {
+      const type = btn.dataset.type;
+      const id = btn.dataset.id;
+      if (!type || !id) return;
+      state.pendingDelete = { type, id };
+      const labelMap = { guestbook: '이 방명록 글', postit: '이 포스트잇', gallery: '이 사진·영상' };
+      document.getElementById('confirm-message').textContent = `${labelMap[type] || '이 항목'}을 삭제할까요?`;
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirmModal(event) {
+      if (event && event.target !== event.currentTarget) return;
+      state.pendingDelete = null;
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function executePendingDelete() {
+      if (!state.pendingDelete) return;
+      const { type, id } = state.pendingDelete;
+      const btn = document.getElementById('confirm-delete-btn');
+      try {
+        btn.disabled = true;
+        if (state.dbMode === 'firebase' && window.dbBridge) {
+          await window.dbBridge.removeDoc(type, id);
+        } else {
+          if (type === 'guestbook') {
+            state.guestbook = state.guestbook.filter(item => String(item.id) !== String(id));
+            updateGuestbookList();
+          } else if (type === 'postit') {
+            state.students.forEach(s => { s.notes = s.notes.filter(n => String(n.id) !== String(id)); });
+            if (state.selectedStudentId !== null) updatePostitList(state.selectedStudentId);
+          } else if (type === 'gallery') {
+            state.gallery = state.gallery.filter(g => String(g.id) !== String(id));
+            updateGalleryList();
+          }
+        }
+        if (type === 'gallery') closeLightbox();
+        closeConfirmModal();
+        showToast('삭제되었어요.');
+      } catch (err) {
+        console.error('삭제 오류:', err);
+        showToast('삭제 권한이 없거나 오류가 발생했어요.');
+      } finally {
+        btn.disabled = false;
+      }
+    }
 
     function openLightbox() {
       const modal = document.getElementById('lightbox-modal');
@@ -1141,7 +1633,7 @@
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => {
         toast.classList.add('hidden');
-      }, 2400);
+      }, 2600);
     }
 
     function escapeHtml(str) {
@@ -1151,6 +1643,180 @@
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
+    }
+
+    function sanitizeExternalUrl(url) {
+      const trimmed = String(url ?? '').trim();
+      return /^https?:\/\//i.test(trimmed) ? trimmed : '';
+    }
+
+    function sanitizeMediaUrl(url) {
+      const trimmed = String(url ?? '').trim();
+      if (/^data:image\/(jpeg|jpg|png|webp|gif);base64,/i.test(trimmed)) return trimmed;
+      if (/^blob:/i.test(trimmed)) return trimmed;
+      return sanitizeExternalUrl(trimmed);
+    }
+  </script>
+
+  <!-- ==================== Firebase 실시간 공유 & 관리자 인증 연결 ==================== -->
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+    import {
+      getAuth,
+      onAuthStateChanged,
+      signInAnonymously,
+      signInWithEmailAndPassword,
+      signOut
+    } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+    import {
+      getFirestore,
+      collection,
+      addDoc,
+      deleteDoc,
+      doc,
+      onSnapshot,
+      serverTimestamp
+    } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+    // 1. 캡처해 주신 firebaseConfig (혹시 오타가 있으면 Firebase 콘솔에서 복사해 덮어쓰세요)
+    const MY_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyB-wRMUtpfJluziacGWxsG-fj6WriEEXrY",
+      authDomain: "project-1750084874484845309.firebaseapp.com",
+      projectId: "project-1750084874484845309",
+      storageBucket: "project-1750084874484845309.firebasestorage.app",
+      messagingSenderId: "623384528695",
+      appId: "1:623384528695:web:b4e40c3f6d064cf02bfcb2"
+    };
+
+    // 2. 선생님 관리자 이메일 (Authentication > Users에 추가한 이메일과 동일하게 입력하세요)
+    const ADMIN_EMAIL = 'jiyounssaem@senedu.kr';
+
+    const ROOT_PATH = 'artifacts/dongwon-2-6-archive/public/data';
+    const COLLECTION_MAP = {
+      guestbook: `${ROOT_PATH}/guestbook`,
+      postit: `${ROOT_PATH}/postits`,
+      gallery: `${ROOT_PATH}/gallery`,
+    };
+
+    let unsubscribers = [];
+
+    function stopListeners() {
+      unsubscribers.forEach(fn => {
+        try { fn(); } catch (_) {}
+      });
+      unsubscribers = [];
+    }
+
+    function getSortTime(data) {
+      if (typeof data.createdAtMs === 'number') return data.createdAtMs;
+      if (data.createdAt && typeof data.createdAt.toMillis === 'function') return data.createdAt.toMillis();
+      return 0;
+    }
+
+    try {
+      const app = initializeApp(MY_FIREBASE_CONFIG);
+      const auth = getAuth(app);
+      const db = getFirestore(app);
+
+      function startListeners() {
+        stopListeners();
+
+        const onErr = (err) => {
+          console.warn('Firestore 연결 대기/오류:', err);
+          state.dbMode = 'local';
+          updateDbStatusUI();
+        };
+
+        // 방명록 실시간 구독
+        unsubscribers.push(onSnapshot(collection(db, COLLECTION_MAP.guestbook), snap => {
+          state.dbMode = 'firebase';
+          updateDbStatusUI();
+          state.guestbook = snap.docs
+            .map(d => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => getSortTime(b) - getSortTime(a));
+          if (state.currentTab === 'guestbook') updateGuestbookList();
+        }, onErr));
+
+        // 편지함 포스트잇 실시간 구독
+        unsubscribers.push(onSnapshot(collection(db, COLLECTION_MAP.postit), snap => {
+          const allNotes = snap.docs
+            .map(d => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => getSortTime(b) - getSortTime(a));
+          state.students.forEach(s => { s.notes = []; });
+          allNotes.forEach(note => {
+            const target = state.students.find(s => s.id === Number(note.studentId));
+            if (target) target.notes.push(note);
+          });
+          if (state.currentTab === 'rolling') {
+            if (state.selectedStudentId !== null) updatePostitList(state.selectedStudentId);
+            else updateStudentGrid();
+          }
+        }, onErr));
+
+        // 사진첩 실시간 구독
+        unsubscribers.push(onSnapshot(collection(db, COLLECTION_MAP.gallery), snap => {
+          state.gallery = snap.docs
+            .map(d => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => getSortTime(b) - getSortTime(a));
+          if (state.currentTab === 'gallery') updateGalleryList();
+        }, onErr));
+      }
+
+      window.dbBridge = {
+        async saveGuestbook(entry) {
+          await addDoc(collection(db, COLLECTION_MAP.guestbook), { ...entry, createdAt: serverTimestamp() });
+        },
+        async savePostit(note) {
+          await addDoc(collection(db, COLLECTION_MAP.postit), { ...note, createdAt: serverTimestamp() });
+        },
+        async saveGallery(item) {
+          await addDoc(collection(db, COLLECTION_MAP.gallery), { ...item, createdAt: serverTimestamp() });
+        },
+        async removeDoc(type, id) {
+          const path = COLLECTION_MAP[type];
+          if (!path) throw new Error('알 수 없는 유형');
+          await deleteDoc(doc(db, path, String(id)));
+        },
+        async loginAdmin(email, password) {
+          await signInWithEmailAndPassword(auth, email, password);
+        },
+        async logoutAdmin() {
+          await signOut(auth);
+        }
+      };
+
+      onAuthStateChanged(auth, async user => {
+        try {
+          if (!user) {
+            state.isAdmin = false;
+            state.adminEmail = '';
+            updateAdminUI();
+            try {
+              await signInAnonymously(auth);
+            } catch (err) {
+              console.warn('익명 로그인 설정 필요:', err);
+              state.dbMode = 'local';
+              updateDbStatusUI();
+            }
+            return;
+          }
+
+          const isTeacher = !user.isAnonymous && Boolean(user.email) &&
+            (!ADMIN_EMAIL || user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase());
+          state.isAdmin = isTeacher;
+          state.adminEmail = user.email || '';
+          updateAdminUI();
+          startListeners();
+        } catch (err) {
+          console.error('인증 상태 처리 오류:', err);
+          state.dbMode = 'local';
+          updateDbStatusUI();
+        }
+      });
+    } catch (err) {
+      console.error('Firebase 초기화 실패:', err);
+      state.dbMode = 'local';
+      updateDbStatusUI();
     }
   </script>
 </body>
