@@ -429,6 +429,51 @@
     </div>
   </div>
 
+  <!-- ==================== 모달: 학급일지 올리기 (관리자 전용) ==================== -->
+  <div id="diary-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink/40 backdrop-blur-sm p-4" onclick="closeDiaryModal(event)">
+    <div class="bg-paper rounded-3xl border border-ink/10 max-w-md w-full p-6 sm:p-7 shadow-2xl animate-page overflow-x-hidden box-border" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between mb-5">
+        <h3 class="text-2xl text-ink">학급일지 올리기</h3>
+        <button type="button" onclick="closeDiaryModal()" class="w-8 h-8 rounded-full hover:bg-cream flex items-center justify-center text-muted">✕</button>
+      </div>
+
+      <form id="diary-form" class="space-y-4 w-full min-w-0">
+        <!-- 날짜 (년월일 + 요일 자동 표시) -->
+        <div class="w-full min-w-0">
+          <div class="flex items-center justify-between mb-1">
+            <label class="block text-sm text-muted">날짜 (년월일 · 요일)</label>
+            <span id="diary-date-preview" class="text-xs text-ink/80 bg-butter/60 px-2.5 py-0.5 rounded-full"></span>
+          </div>
+          <input id="diary-date" type="date" required class="block w-full min-w-0 max-w-full box-border h-[46px] px-3.5 sm:px-4 py-2.5 rounded-xl bg-cream/60 border border-ink/10 focus:outline-none focus:border-ink/30 text-base" />
+        </div>
+
+        <!-- 날씨 선택 (맑음, 흐림, 비, 눈) -->
+        <div class="w-full min-w-0">
+          <label class="block text-sm text-muted mb-1.5">날씨</label>
+          <div id="diary-weather-options" class="grid grid-cols-4 gap-2"></div>
+        </div>
+
+        <!-- 제목 -->
+        <div class="w-full min-w-0">
+          <label class="block text-sm text-muted mb-1">제목</label>
+          <input id="diary-title" type="text" required maxlength="80" placeholder="예: 체육대회 연습한 날" class="block w-full min-w-0 max-w-full box-border px-4 py-2.5 rounded-xl bg-cream/60 border border-ink/10 focus:outline-none focus:border-ink/30 text-base" />
+        </div>
+
+        <!-- 사진 추가 (A4 세로 1/3 스캔 비율 고려) -->
+        <div class="w-full min-w-0">
+          <label class="block text-sm text-muted mb-1">학급일지 사진 (자동 압축 저장)</label>
+          <input id="diary-file" type="file" accept="image/*" required class="w-full text-sm text-muted file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-butter/80 file:text-ink hover:file:bg-butter cursor-pointer" />
+          <p class="text-xs text-muted/80 mt-1">가로로 긴 손글씨 스캔본도 선명하게 자동 압축해 저장해요.</p>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeDiaryModal()" class="px-4 py-2 rounded-xl text-muted hover:bg-cream">취소</button>
+          <button id="diary-submit-btn" type="submit" class="px-5 py-2 rounded-xl bg-ink text-paper hover:bg-ink/90 transition disabled:opacity-50">일지 올리기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- ==================== 모달: 선생님 관리자 로그인/관리 ==================== -->
   <div id="admin-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink/45 backdrop-blur-sm p-4" onclick="closeAdminModal(event)">
     <div class="bg-paper rounded-3xl border border-ink/10 max-w-sm w-full p-6 sm:p-7 shadow-2xl animate-page" onclick="event.stopPropagation()">
@@ -482,7 +527,8 @@
     const STORAGE_KEYS = {
       guestbook: 'dongwon26_guestbook_v1',
       postits: 'dongwon26_postits_v1',
-      gallery: 'dongwon26_gallery_v1'
+      gallery: 'dongwon26_gallery_v1',
+      diaries: 'dongwon26_diaries_v1'
     };
 
     const POSTIT_COLORS = [
@@ -501,6 +547,30 @@
       '인지호', '임예진', '장시우', '전재영', '정서윤', '정우린', '정우빈', '조라함'
     ];
 
+    // 학급일지 날씨 아이콘 4종 (맑음, 흐림, 비, 눈)
+    const WEATHER_OPTIONS = [
+      {
+        id: 'sunny',
+        label: '맑음',
+        icon: '<svg class="w-5 h-5 text-amber-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="4.2" fill="currentColor" fill-opacity="0.22"/><path stroke-linecap="round" d="M12 2.5v2.2M12 19.3v2.2M4.93 4.93l1.56 1.56M17.51 17.51l1.56 1.56M2.5 12h2.2M19.3 12h2.2M4.93 19.07l1.56-1.56M17.51 6.49l1.56-1.56"/></svg>'
+      },
+      {
+        id: 'cloudy',
+        label: '흐림',
+        icon: '<svg class="w-5 h-5 text-slate-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" fill="currentColor" fill-opacity="0.18" d="M6.8 18h10.2a4 4 0 00.5-7.97A5.5 5.5 0 006.9 8.7 4.2 4.2 0 006.8 18z"/></svg>'
+      },
+      {
+        id: 'rainy',
+        label: '비',
+        icon: '<svg class="w-5 h-5 text-sky-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" fill="currentColor" fill-opacity="0.16" d="M6.5 14.5h10.7a3.6 3.6 0 00.4-7.17A5 5 0 007.9 6.3 3.7 3.7 0 006.5 14.5z"/><path stroke-linecap="round" d="M8.5 17.5l-1 2.8M12.5 17.5l-1 2.8M16.5 17.5l-1 2.8"/></svg>'
+      },
+      {
+        id: 'snowy',
+        label: '눈',
+        icon: '<svg class="w-5 h-5 text-cyan-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9M10 4.5l2 1.8 2-1.8M10 19.5l2-1.8 2 1.8M5.2 10.2l2.3-.5-.8-2.2M18.8 13.8l-2.3.5.8 2.2M18.8 10.2l-2.3-.5.8-2.2M5.2 13.8l2.3.5-.8 2.2"/></svg>'
+      }
+    ];
+
     /* =====================================================================
      * 데이터 상태 관리
      * ===================================================================== */
@@ -511,7 +581,8 @@
       studentSearch: '',
       galleryFilter: 'all',
       uploadMode: 'photo',
-      diaryIndex: 0,
+      selectedDiaryId: null,
+      selectedDiaryWeather: 'sunny',
       selectedMonth: 3,
       lightboxZoomed: false,
 
@@ -519,10 +590,12 @@
       guestbookPage: 1,
       postitPage: 1,
       galleryPage: 1,
+      diaryPage: 1,
       pageSizes: {
         guestbook: 8, // 방명록: 2열 × 4줄
         postit: 6,    // 편지함 포스트잇: 2열 × 3줄
         gallery: 9,   // 사진첩: 3열 × 3줄
+        diary: 10     // 학급일지: 10줄
       },
 
       // Firebase 연결 및 관리자 상태
@@ -545,8 +618,7 @@
       // 3. 사진첩 데이터
       gallery: [],
 
-      // 4. 학급일지 데이터 (images 폴더에 스캔본 저장 후 아래 형식으로 추가하세요)
-      // 예: { date: '2026.03.04 (수)', title: '2학년 6반 첫 만남', imageUrl: 'images/diary-0304.png', caption: '간단한 메모' }
+      // 4. 학급일지 데이터 (선생님 관리자 모드에서 직접 업로드)
       diaries: [],
 
       // 5. 이 달의 친구 데이터 (3, 4, 5, 6, 8, 9, 10, 11, 12월 PNG 경로)
@@ -562,6 +634,56 @@
         12: { imageUrl: 'images/friend-12.png', caption: '12월 이 달의 친구' },
       }
     };
+
+    /* =====================================================================
+     * 공통 유틸리티 (XSS 방지 · URL 검증 · 토스트 · 날짜 요일 변환)
+     * ===================================================================== */
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function sanitizeMediaUrl(url) {
+      if (!url) return '';
+      const trimmed = String(url).trim();
+      if (
+        trimmed.startsWith('data:image/') ||
+        trimmed.startsWith('https://') ||
+        trimmed.startsWith('http://') ||
+        trimmed.startsWith('images/')
+      ) {
+        return trimmed;
+      }
+      return '';
+    }
+
+    let toastTimer = null;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      if (!toast) return;
+      toast.textContent = message;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2600);
+    }
+
+    function formatKoreanDateWithWeekday(rawDate) {
+      if (!rawDate || !/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) return rawDate || '';
+      const [y, m, d] = rawDate.split('-').map(Number);
+      const dayNames = ['일', '월', '화', '수', '목', '금', '토'];
+      const weekday = dayNames[new Date(y, m - 1, d).getDay()];
+      return `${y}.${String(m).padStart(2, '0')}.${String(d).padStart(2, '0')} (${weekday})`;
+    }
+
+    function getWeatherMeta(weatherId) {
+      return WEATHER_OPTIONS.find(w => w.id === weatherId) || WEATHER_OPTIONS[0];
+    }
 
     /* =====================================================================
      * 로컬 임시 저장소 헬퍼 (오프라인/미리보기 폴백용)
@@ -599,12 +721,18 @@
       });
     }
 
+    function getAllPostitsFlat() {
+      return state.students.reduce((acc, student) => acc.concat(student.notes), []);
+    }
+
     function loadAllFromLocal() {
       state.guestbook = loadLocalArray(STORAGE_KEYS.guestbook)
         .sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
       applyPostitsToStudents(loadLocalArray(STORAGE_KEYS.postits));
       state.gallery = loadLocalArray(STORAGE_KEYS.gallery)
         .sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+      state.diaries = loadLocalArray(STORAGE_KEYS.diaries)
+        .sort((a, b) => (b.rawDate || '').localeCompare(a.rawDate || '') || ((b.createdAtMs || 0) - (a.createdAtMs || 0)));
       refreshVisibleData();
     }
 
@@ -641,7 +769,7 @@
         }
       }
 
-      // 열린 바인더가 있으면 삭제 버튼 즉시 갱신
+      // 열린 바인더가 있으면 삭제/업로드 버튼 즉시 갱신
       refreshVisibleData();
       if (!document.getElementById('admin-modal').classList.contains('hidden')) {
         renderAdminModalContent();
@@ -656,6 +784,10 @@
         applyPostitsToStudents(sorted);
       } else if (type === 'gallery') {
         state.gallery = sorted;
+      } else if (type === 'diaries') {
+        state.diaries = items.slice().sort((a, b) =>
+          (b.rawDate || '').localeCompare(a.rawDate || '') || ((b.createdAtMs || 0) - (a.createdAtMs || 0))
+        );
       }
       refreshVisibleData();
     }
@@ -674,24 +806,83 @@
         }
       } else if (state.currentTab === 'gallery') {
         updateGalleryList();
+      } else if (state.currentTab === 'diary') {
+        renderCurrentTab();
       }
     }
 
     /* =====================================================================
-     * 공통 네비게이션 및 탭 전환
+     * 공통 페이지네이션
+     * ===================================================================== */
+    function buildPaginationHtml(currentPage, totalItems, perPage, handlerName) {
+      const totalPages = Math.ceil(totalItems / perPage);
+      if (totalPages <= 1) return '';
+
+      const pages = [];
+      for (let i = 1; i <= totalPages; i++) {
+        if (i === 1 || i === totalPages || Math.abs(i - currentPage) <= 1) {
+          pages.push(i);
+        } else if (pages[pages.length - 1] !== '...') {
+          pages.push('...');
+        }
+      }
+
+      const prevDisabled = currentPage <= 1;
+      const nextDisabled = currentPage >= totalPages;
+
+      return `
+        <div class="flex items-center justify-center gap-1.5 pt-6 select-none">
+          <button type="button" ${prevDisabled ? 'disabled' : `onclick="${handlerName}(${currentPage - 1})"`}
+            class="min-w-[38px] h-[38px] px-2.5 rounded-xl border border-ink/15 bg-paper text-sm transition ${
+              prevDisabled ? 'opacity-35 cursor-not-allowed text-muted' : 'hover:bg-cream text-ink shadow-sm'
+            }">‹</button>
+          ${pages.map(p => {
+            if (p === '...') {
+              return `<span class="px-1.5 text-muted text-sm">···</span>`;
+            }
+            const active = p === currentPage;
+            return `
+              <button type="button" onclick="${handlerName}(${p})"
+                class="min-w-[38px] h-[38px] px-2.5 rounded-xl border text-sm transition ${
+                  active
+                    ? 'bg-ink text-paper border-ink shadow-sm'
+                    : 'bg-paper text-ink/80 border-ink/15 hover:bg-cream'
+                }">${p}</button>
+            `;
+          }).join('')}
+          <button type="button" ${nextDisabled ? 'disabled' : `onclick="${handlerName}(${currentPage + 1})"`}
+            class="min-w-[38px] h-[38px] px-2.5 rounded-xl border border-ink/15 bg-paper text-sm transition ${
+              nextDisabled ? 'opacity-35 cursor-not-allowed text-muted' : 'hover:bg-cream text-ink shadow-sm'
+            }">›</button>
+        </div>
+      `;
+    }
+
+    function scrollToSectionTop(elementId) {
+      const el = document.getElementById(elementId);
+      if (el) {
+        const y = el.getBoundingClientRect().top + window.scrollY - 24;
+        window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+      }
+    }
+
+    /* =====================================================================
+     * 홈 ↔ 바인더 화면 전환 및 인덱스 탭
      * ===================================================================== */
     function openBinder(tabName) {
       state.currentTab = tabName;
       state.selectedStudentId = null;
+      state.selectedDiaryId = null;
       document.getElementById('home-view').classList.add('hidden');
       document.getElementById('binder-view').classList.remove('hidden');
-      updateActiveTabUI();
+      updateTabStyles();
       renderCurrentTab();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     function goHome() {
       state.selectedStudentId = null;
+      state.selectedDiaryId = null;
       document.getElementById('binder-view').classList.add('hidden');
       document.getElementById('home-view').classList.remove('hidden');
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -700,26 +891,27 @@
     function switchTab(tabName) {
       state.currentTab = tabName;
       state.selectedStudentId = null;
-      updateActiveTabUI();
+      state.selectedDiaryId = null;
+      updateTabStyles();
       renderCurrentTab();
     }
 
-    function updateActiveTabUI() {
-      const tabColorMap = {
-        guestbook: 'bg-kraft',
-        rolling: 'bg-peach',
-        gallery: 'bg-skysoft',
-        diary: 'bg-butter',
-        friend: 'bg-sage',
+    function updateTabStyles() {
+      const colorMap = {
+        guestbook: { active: 'bg-kraft text-ink border-ink/20 -mb-[1px] pb-1 font-bold shadow-sm', idle: 'bg-kraft/55 text-ink/70 hover:bg-kraft/85' },
+        rolling:   { active: 'bg-peach text-ink border-ink/20 -mb-[1px] pb-1 font-bold shadow-sm', idle: 'bg-peach/55 text-ink/70 hover:bg-peach/85' },
+        gallery:   { active: 'bg-skysoft text-ink border-ink/20 -mb-[1px] pb-1 font-bold shadow-sm', idle: 'bg-skysoft/55 text-ink/70 hover:bg-skysoft/85' },
+        diary:     { active: 'bg-butter text-ink border-ink/20 -mb-[1px] pb-1 font-bold shadow-sm', idle: 'bg-butter/55 text-ink/70 hover:bg-butter/85' },
+        friend:    { active: 'bg-sage text-ink border-ink/20 -mb-[1px] pb-1 font-bold shadow-sm', idle: 'bg-sage/55 text-ink/70 hover:bg-sage/85' }
       };
+
       document.querySelectorAll('.tab-btn').forEach(btn => {
-        const tab = btn.dataset.tab;
-        const isActive = tab === state.currentTab;
-        btn.classList.remove('font-bold', 'text-ink', '-translate-y-0.5', 'shadow-sm', 'z-10');
-        btn.classList.remove('bg-kraft', 'bg-peach', 'bg-skysoft', 'bg-butter', 'bg-sage');
-        if (isActive) {
-          btn.classList.add(tabColorMap[tab], 'font-bold', 'text-ink', '-translate-y-0.5', 'shadow-sm', 'z-10');
-        }
+        const key = btn.dataset.tab;
+        const active = key === state.currentTab;
+        const palette = colorMap[key] || colorMap.guestbook;
+        btn.className = `tab-btn px-4 sm:px-5 min-h-[44px] rounded-t-2xl border-t border-x border-ink/10 text-sm sm:text-base whitespace-nowrap transition-all ${
+          active ? palette.active : palette.idle
+        }`;
       });
     }
 
@@ -727,155 +919,139 @@
       const container = document.getElementById('binder-content');
       if (!container) return;
 
-      // 페이지 전환 애니메이션 재실행
       container.classList.remove('animate-page');
       void container.offsetWidth;
       container.classList.add('animate-page');
 
-      switch (state.currentTab) {
-        case 'guestbook':
-          renderGuestbook(container);
-          break;
-        case 'rolling':
-          renderRolling(container);
-          break;
-        case 'gallery':
-          renderGallery(container);
-          break;
-        case 'diary':
-          renderDiary(container);
-          break;
-        case 'friend':
-          renderFriendOfMonth(container);
-          break;
-        default:
-          renderGuestbook(container);
-      }
+      if (state.currentTab === 'guestbook') renderGuestbook(container);
+      else if (state.currentTab === 'rolling') renderRollingPaper(container);
+      else if (state.currentTab === 'gallery') renderGallery(container);
+      else if (state.currentTab === 'diary') renderDiary(container);
+      else if (state.currentTab === 'friend') renderFriendOfMonth(container);
     }
 
     /* =====================================================================
-     * 1. 방명록 (다녀간 흔적 남기기 - 빈 종이 위 연필 필기 + 페이지네이션)
+     * 1. 방명록 (빈 종이 + 연필 필기 느낌, 페이지네이션 8개)
      * ===================================================================== */
     function renderGuestbook(container) {
       container.innerHTML = `
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 relative">
-          <!-- 왼쪽: 제목 및 작성 폼 -->
-          <div class="lg:col-span-5 space-y-5">
-            <div>
-              <span class="inline-block px-3 py-1 rounded-full bg-kraft/70 text-xs text-ink/80 mb-1.5">01 · GUEST</span>
-              <h2 class="text-3xl text-ink">다녀간 흔적 남기기</h2>
-              <p class="text-muted text-base">자유롭게 방명록을 남겨주세요!</p>
-            </div>
+        <div class="space-y-6">
+          <!-- 상단 제목 -->
+          <div class="border-b border-dashed border-ink/15 pb-4">
+            <span class="inline-block px-3 py-0.5 rounded-full bg-kraft/80 text-xs text-ink/80 tracking-wider mb-1.5">01 · GUESTBOOK</span>
+            <h2 class="text-3xl sm:text-4xl text-ink">다녀간 흔적 남기기</h2>
+            <p class="text-muted text-base mt-1">연필로 끄적이는 것처럼 가볍고 따뜻한 한마디를 남겨주세요.</p>
+          </div>
 
-            <form id="guestbook-form" class="bg-cream/65 rounded-2xl border border-ink/10 p-5 space-y-3.5">
-              <div>
-                <label class="block text-sm text-muted mb-1">이름</label>
-                <input id="gb-author" type="text" required maxlength="20" placeholder="예: 차지윤" class="w-full px-4 py-2.5 rounded-xl bg-paper border border-ink/10 focus:outline-none focus:border-ink/30 text-base" />
+          <!-- 방명록 작성 메모 -->
+          <form id="guestbook-form" class="rounded-2xl bg-kraft/25 border border-ink/10 p-4 sm:p-5 space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+              <div class="sm:col-span-1">
+                <label class="block text-xs text-muted mb-1">이름 또는 별명</label>
+                <input id="gb-author" type="text" required maxlength="20" placeholder="예: 6반 지킴이"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-paper border border-ink/10 focus:outline-none focus:border-ink/30 text-base pencil-ink" />
               </div>
-              <div>
-                <label class="block text-sm text-muted mb-1">남길 말</label>
-                <textarea id="gb-message" rows="4" required maxlength="300" placeholder="함께여서 행복했던 순간들을 적어보세요..." class="w-full px-4 py-2.5 rounded-xl bg-paper border border-ink/10 focus:outline-none focus:border-ink/30 text-base resize-none"></textarea>
+              <div class="sm:col-span-3">
+                <label class="block text-xs text-muted mb-1">남길 한마디</label>
+                <input id="gb-message" type="text" required maxlength="140" placeholder="2학년 6반에게 남기고 싶은 말을 자유롭게 적어주세요!"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-paper border border-ink/10 focus:outline-none focus:border-ink/30 text-base pencil-ink" />
               </div>
-              <button id="gb-submit-btn" type="submit" class="w-full py-2.5 rounded-xl bg-ink text-paper hover:bg-ink/90 transition text-base shadow-sm disabled:opacity-50">
+            </div>
+            <div class="flex justify-end">
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-ink text-paper text-sm sm:text-base hover:bg-ink/90 transition shadow-sm">
                 흔적 남기기
               </button>
-            </form>
-          </div>
-
-          <!-- 오른쪽: 빈 종이 위에 연필로 자유롭게 적힌 방명록 -->
-          <div class="lg:col-span-7 space-y-3">
-            <div class="flex items-center justify-between px-1">
-              <h3 class="text-xl text-ink">지나간 흔적 <span id="guestbook-count" class="text-muted text-base">(${state.guestbook.length})</span></h3>
             </div>
+          </form>
 
-            <div id="guestbook-list-wrap" class="blank-sketch-paper rounded-2xl border border-ink/15 p-6 sm:p-8 min-h-[420px] relative"></div>
-            <div id="guestbook-pagination"></div>
-          </div>
+          <!-- 빈 종이 방명록 보드 (지나간 흔적, 8개씩 페이지네이션) -->
+          <div id="guestbook-list-wrap"></div>
+          <div id="guestbook-pagination"></div>
         </div>
       `;
 
+      document.getElementById('guestbook-form').addEventListener('submit', handleGuestbookSubmit);
       updateGuestbookList();
+    }
 
-      document.getElementById('guestbook-form').addEventListener('submit', async e => {
-        e.preventDefault();
-        const authorInput = document.getElementById('gb-author');
-        const msgInput = document.getElementById('gb-message');
-        const submitBtn = document.getElementById('gb-submit-btn');
+    async function handleGuestbookSubmit(e) {
+      e.preventDefault();
+      const authorEl = document.getElementById('gb-author');
+      const msgEl = document.getElementById('gb-message');
+      const author = authorEl.value.trim();
+      const message = msgEl.value.trim();
+      if (!author || !message) return;
 
-        const author = authorInput.value.trim();
-        const message = msgInput.value.trim();
-        if (!author || !message) return;
+      const now = new Date();
+      const dateStr = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
+      const entry = { author, message, date: dateStr, createdAtMs: Date.now() };
 
-        const now = new Date();
-        const date = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
-        const rotate = Number((Math.random() * 2.6 - 1.3).toFixed(1));
-        const entry = { author, date, message, rotate, createdAtMs: Date.now() };
-        state.guestbookPage = 1;
+      state.guestbookPage = 1;
 
-        submitBtn.disabled = true;
-        try {
-          if (state.dbMode === 'firebase' && window.dbBridge) {
-            await window.dbBridge.saveGuestbook(entry);
-          } else {
-            const localEntry = { ...entry, id: `local_${Date.now()}` };
-            state.guestbook.unshift(localEntry);
-            saveLocalArray(STORAGE_KEYS.guestbook, state.guestbook);
-            updateGuestbookList();
-          }
-          authorInput.value = '';
-          msgInput.value = '';
-          showToast('흔적을 남겼어요!');
-        } catch (err) {
-          console.error('Guestbook save error:', err);
-          showToast('저장에 실패했어요. 잠시 후 다시 시도해 주세요.');
-        } finally {
-          submitBtn.disabled = false;
+      try {
+        if (state.dbMode === 'firebase' && window.dbBridge) {
+          await window.dbBridge.saveGuestbook(entry);
+        } else {
+          state.guestbook.unshift({ ...entry, id: `local_${Date.now()}` });
+          saveLocalArray(STORAGE_KEYS.guestbook, state.guestbook);
+          updateGuestbookList();
         }
-      });
+        msgEl.value = '';
+        showToast('흔적을 남겼어요!');
+      } catch (err) {
+        console.error(err);
+        showToast('저장에 실패했어요. 잠시 후 다시 시도해 주세요.');
+      }
     }
 
     function updateGuestbookList() {
-      const countEl = document.getElementById('guestbook-count');
       const wrap = document.getElementById('guestbook-list-wrap');
-      const paginationEl = document.getElementById('guestbook-pagination');
-      if (countEl) countEl.textContent = `(${state.guestbook.length})`;
+      const pag = document.getElementById('guestbook-pagination');
       if (!wrap) return;
 
-      const totalItems = state.guestbook.length;
+      const total = state.guestbook.length;
       const perPage = state.pageSizes.guestbook;
-      const totalPages = Math.max(1, Math.ceil(totalItems / perPage));
+      const totalPages = Math.max(1, Math.ceil(total / perPage));
       state.guestbookPage = Math.max(1, Math.min(state.guestbookPage, totalPages));
+      const start = (state.guestbookPage - 1) * perPage;
+      const pageItems = state.guestbook.slice(start, start + perPage);
 
-      const startIdx = (state.guestbookPage - 1) * perPage;
-      const pageItems = state.guestbook.slice(startIdx, startIdx + perPage);
+      const tilts = ['-rotate-[0.6deg]', 'rotate-[0.5deg]', 'rotate-[0.4deg]', '-rotate-[0.5deg]'];
 
-      wrap.innerHTML = totalItems === 0
-        ? `<div class="h-64 flex items-center justify-center pencil-ink opacity-60 text-lg">빈 종이에 첫 번째 한마디를 적어보세요...</div>`
-        : `<div class="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-7 pt-2">
-            ${pageItems.map((entry, idx) => {
-              const angle = entry.rotate !== undefined ? Number(entry.rotate) : (idx % 2 === 0 ? -0.9 : 0.9);
-              return `
-                <article class="pencil-ink relative pb-4 border-b border-dashed border-ink/15" style="transform: rotate(${angle}deg);">
-                  ${state.isAdmin
-                    ? `<button type="button" data-type="guestbook" data-id="${escapeHtml(String(entry.id))}" onclick="requestDeleteFromEl(this)"
-                        class="absolute -top-2 right-0 px-2 py-0.5 rounded-full bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs transition">
-                        삭제
-                      </button>`
-                    : ''
-                  }
-                  <p class="text-lg sm:text-xl leading-relaxed break-keep whitespace-pre-wrap ${state.isAdmin ? 'pr-10' : ''}">“${escapeHtml(entry.message)}”</p>
-                  <div class="mt-2.5 flex items-center justify-end gap-2 text-sm opacity-75">
-                    <span>- ${escapeHtml(entry.author)}</span>
-                    <span class="text-xs opacity-70">(${escapeHtml(entry.date)})</span>
+      if (total === 0) {
+        wrap.innerHTML = `
+          <div class="blank-sketch-paper rounded-2xl border border-ink/10 p-10 sm:p-14 text-center space-y-2 min-h-[260px] flex flex-col items-center justify-center">
+            <p class="text-2xl pencil-ink">아직 종이가 깨끗해요.</p>
+            <p class="text-base text-muted">첫 번째 연필 자국을 남겨볼까요?</p>
+          </div>
+        `;
+      } else {
+        wrap.innerHTML = `
+          <div class="blank-sketch-paper rounded-2xl border border-ink/10 p-5 sm:p-7 relative">
+            <div class="washi-tape top-[-10px] left-1/2 -translate-x-1/2 -rotate-1"></div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5 pt-2">
+              ${pageItems.map((item, idx) => `
+                <article class="relative bg-paper/70 rounded-xl border border-dashed border-ink/15 p-4 flex flex-col justify-between gap-3 ${tilts[idx % tilts.length]}">
+                  <p class="text-lg pencil-ink leading-relaxed break-words whitespace-pre-line">${escapeHtml(item.message)}</p>
+                  <div class="flex items-center justify-between gap-2 pt-2 border-t border-dotted border-ink/15 text-sm text-muted">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <span class="pencil-ink truncate">— ${escapeHtml(item.author)}</span>
+                      <span class="text-xs text-muted/75 whitespace-nowrap">${escapeHtml(item.date || '')}</span>
+                    </div>
+                    ${state.isAdmin
+                      ? `<button type="button" data-type="guestbook" data-id="${escapeHtml(String(item.id))}" onclick="requestDeleteFromEl(this)"
+                          class="px-2.5 py-0.5 rounded-full bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs transition shrink-0">삭제</button>`
+                      : ''
+                    }
                   </div>
                 </article>
-              `;
-            }).join('')}
-          </div>`;
-
-      if (paginationEl) {
-        paginationEl.innerHTML = buildPaginationHtml(state.guestbookPage, totalItems, perPage, 'goGuestbookPage');
+              `).join('')}
+            </div>
+          </div>
+        `;
       }
+
+      if (pag) pag.innerHTML = buildPaginationHtml(state.guestbookPage, total, perPage, 'goGuestbookPage');
     }
 
     function goGuestbookPage(page) {
@@ -885,9 +1061,9 @@
     }
 
     /* =====================================================================
-     * 2. 편지함 (26명 이름표 + 개인 포스트잇 보드 + 페이지네이션)
+     * 2. 편지함 (학생 26명 이름표 - '에게' 및 '보드 열기' 문구 없음, 포스트잇 6개 페이지네이션)
      * ===================================================================== */
-    function renderRolling(container) {
+    function renderRollingPaper(container) {
       if (state.selectedStudentId !== null) {
         renderStudentBoard(container, state.selectedStudentId);
         return;
@@ -895,67 +1071,57 @@
 
       container.innerHTML = `
         <div class="space-y-6">
-          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-dashed border-ink/15 pb-4">
             <div>
-              <span class="inline-block px-3 py-1 rounded-full bg-peach/50 text-xs text-ink/80 mb-1.5">02 · LETTER</span>
-              <h2 class="text-3xl text-ink">친구에게 쪽지 남기기</h2>
-              <p class="text-muted text-base">친구의 이름표를 눌러 포스트잇을 붙여주세요.</p>
+              <span class="inline-block px-3 py-0.5 rounded-full bg-peach/80 text-xs text-ink/80 tracking-wider mb-1.5">02 · LETTER</span>
+              <h2 class="text-3xl sm:text-4xl text-ink">편지함</h2>
+              <p class="text-muted text-base mt-1">친구 이름을 눌러 포스트잇 편지를 남겨주세요.</p>
             </div>
-            <!-- 검색 (한글 IME 조합이 끊기지 않도록 그리드 영역만 부분 갱신) -->
-            <div class="relative w-full sm:w-64">
-              <input id="student-search" type="text" value="${escapeHtml(state.studentSearch)}" placeholder="이름 또는 번호 검색..." class="w-full pl-10 pr-4 py-2 rounded-xl bg-cream/70 border border-ink/10 focus:outline-none focus:border-ink/30 text-base" />
-              <svg class="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 1010.5 18a7.5 7.5 0 006.15-3.35z"/>
-              </svg>
+            <div class="w-full md:w-64">
+              <input id="student-search-input" type="text" value="${escapeHtml(state.studentSearch)}" placeholder="친구 이름 또는 번호 검색..."
+                class="w-full px-4 py-2.5 rounded-xl bg-cream/70 border border-ink/15 focus:outline-none focus:border-ink/35 text-base" />
             </div>
           </div>
 
-          <!-- 26명 이름표 스티커 그리드 컨테이너 -->
-          <div id="student-grid-container"></div>
+          <div id="student-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4"></div>
         </div>
       `;
 
-      updateStudentGrid();
-
-      const searchInput = document.getElementById('student-search');
+      const searchInput = document.getElementById('student-search-input');
       searchInput.addEventListener('input', e => {
         state.studentSearch = e.target.value;
         updateStudentGrid();
       });
+
+      updateStudentGrid();
     }
 
     function updateStudentGrid() {
-      const gridContainer = document.getElementById('student-grid-container');
-      if (!gridContainer) return;
+      const grid = document.getElementById('student-grid');
+      if (!grid) return;
 
       const keyword = state.studentSearch.trim().toLowerCase();
       const filtered = state.students.filter(s =>
+        !keyword ||
         s.name.toLowerCase().includes(keyword) ||
-        String(s.number).padStart(2, '0').includes(keyword) ||
         String(s.number).includes(keyword)
       );
 
       if (filtered.length === 0) {
-        gridContainer.innerHTML = `<p class="text-center text-muted py-12">검색 결과가 없어요.</p>`;
+        grid.innerHTML = `<p class="col-span-full text-center text-muted py-12 text-lg">검색된 친구가 없어요.</p>`;
         return;
       }
 
-      gridContainer.innerHTML = `
-        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5">
-          ${filtered.map(s => `
-            <button type="button" onclick="openStudentBoard(${s.id})" class="group text-left bg-cream/55 hover:bg-peach/25 border border-ink/10 rounded-2xl p-4 transition-all hover:-translate-y-1 hover:shadow-md relative">
-              <div class="flex items-center justify-between mb-2">
-                <span class="text-xs px-2 py-0.5 rounded-full bg-paper border border-ink/10 text-muted">${String(s.number).padStart(2, '0')}번</span>
-                <span class="text-xs text-muted flex items-center gap-1">
-                  <span class="w-2 h-2 rounded-sm ${s.notes.length > 0 ? 'bg-butter border border-ink/20' : 'bg-ink/15'}"></span>
-                  ${s.notes.length}
-                </span>
-              </div>
-              <p class="text-2xl text-ink tracking-wide">${escapeHtml(s.name)}</p>
-            </button>
-          `).join('')}
-        </div>
-      `;
+      grid.innerHTML = filtered.map(s => `
+        <button type="button" onclick="openStudentBoard(${s.id})"
+          class="group text-left bg-paper hover:bg-peach/25 rounded-2xl border border-ink/10 p-4 shadow-sm hover:-translate-y-0.5 transition flex flex-col justify-between gap-3">
+          <div class="flex items-center justify-between w-full">
+            <span class="text-xs px-2 py-0.5 rounded-full bg-cream text-muted border border-ink/5">${s.number}번</span>
+            <span class="text-xs text-muted">${s.notes.length}장</span>
+          </div>
+          <p class="text-2xl text-ink truncate">${escapeHtml(s.name)}</p>
+        </button>
+      `).join('');
     }
 
     function openStudentBoard(studentId) {
@@ -971,289 +1137,281 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    function selectPostitColor(colorClass) {
-      state.selectedPostitColor = colorClass;
-      document.querySelectorAll('.postit-color-btn').forEach(btn => {
-        const active = btn.dataset.color === colorClass;
-        btn.classList.toggle('ring-2', active);
-        btn.classList.toggle('ring-ink', active);
-        btn.classList.toggle('scale-110', active);
-      });
-    }
-
     function renderStudentBoard(container, studentId) {
       const student = state.students.find(s => s.id === studentId);
       if (!student) {
-        state.selectedStudentId = null;
-        renderRolling(container);
+        backToStudentList();
         return;
       }
 
       container.innerHTML = `
         <div class="space-y-6">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
-              <button type="button" onclick="backToStudentList()" class="px-3.5 py-2 rounded-xl bg-cream hover:bg-peach/35 border border-ink/10 text-sm text-ink transition">
-                ← 목록으로
-              </button>
-              <div>
-                <p class="text-xs text-muted">${String(student.number).padStart(2, '0')}번 친구</p>
-                <h2 class="text-3xl text-ink">${escapeHtml(student.name)}</h2>
-              </div>
-            </div>
-            <span id="postit-count-badge" class="px-3.5 py-1.5 rounded-full bg-peach/45 border border-ink/10 text-sm text-ink/80">
-              붙은 쪽지 ${student.notes.length}장
-            </span>
+          <div class="flex items-center justify-between gap-3">
+            <button type="button" onclick="backToStudentList()"
+              class="px-4 py-2 rounded-xl bg-cream hover:bg-peach/40 border border-ink/10 text-sm sm:text-base text-ink transition">
+              ← 친구 목록
+            </button>
+            <span class="text-sm sm:text-base text-muted">총 <strong id="postit-count" class="text-ink">${student.notes.length}</strong>장의 포스트잇</span>
           </div>
 
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
-            <!-- 왼쪽: 포스트잇 작성 폼 -->
-            <form id="postit-form" class="lg:col-span-4 bg-cream/65 rounded-2xl border border-ink/10 p-5 space-y-4">
-              <div>
-                <label class="block text-sm text-muted mb-2">포스트잇 색상</label>
-                <div class="flex items-center gap-2.5 flex-wrap">
-                  ${POSTIT_COLORS.map(c => {
-                    const active = state.selectedPostitColor === c.bg;
-                    return `
-                      <button type="button" data-color="${c.bg}" onclick="selectPostitColor('${c.bg}')"
-                        title="${c.label}" aria-label="${c.label} 포스트잇"
-                        class="postit-color-btn w-8 h-8 rounded-full ${c.bg} border border-ink/20 transition ${active ? 'ring-2 ring-ink scale-110' : ''}">
-                      </button>
-                    `;
-                  }).join('')}
-                </div>
-              </div>
-              <div>
-                <label class="block text-sm text-muted mb-1">보내는 사람</label>
-                <input id="pi-from" type="text" required maxlength="20" placeholder="예: 익명 또는 이름" class="w-full px-4 py-2.5 rounded-xl bg-paper border border-ink/10 focus:outline-none focus:border-ink/30 text-base" />
-              </div>
-              <div>
-                <label class="block text-sm text-muted mb-1">전할 말</label>
-                <textarea id="pi-message" rows="4" required maxlength="250" placeholder="${escapeHtml(student.name)} 친구에게 따뜻한 한마디를 남겨주세요!" class="w-full px-4 py-2.5 rounded-xl bg-paper border border-ink/10 focus:outline-none focus:border-ink/30 text-base resize-none"></textarea>
-              </div>
-              <button id="pi-submit-btn" type="submit" class="w-full py-2.5 rounded-xl bg-ink text-paper hover:bg-ink/90 transition text-base shadow-sm disabled:opacity-50">
+          <div class="border-b border-dashed border-ink/15 pb-3 flex items-baseline gap-2.5">
+            <span class="text-xs px-2.5 py-0.5 rounded-full bg-peach/70 text-ink/80">${student.number}번</span>
+            <h2 class="text-3xl sm:text-4xl text-ink">${escapeHtml(student.name)}</h2>
+          </div>
+
+          <!-- 포스트잇 작성 폼 -->
+          <form id="postit-form" class="rounded-2xl bg-peach/20 border border-ink/10 p-4 sm:p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-sm text-muted">포스트잇 색깔</span>
+              <div id="postit-color-picker" class="flex items-center gap-2"></div>
+            </div>
+            <textarea id="postit-message" required rows="2" maxlength="160" placeholder="따뜻한 한마디를 적어 붙여주세요!"
+              class="w-full px-4 py-2.5 rounded-xl bg-paper border border-ink/10 focus:outline-none focus:border-ink/30 text-base resize-none"></textarea>
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+              <input id="postit-from" type="text" required maxlength="20" placeholder="보내는 사람 (익명 가능)"
+                class="sm:w-56 px-4 py-2 rounded-xl bg-paper border border-ink/10 focus:outline-none focus:border-ink/30 text-base" />
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-ink text-paper text-sm sm:text-base hover:bg-ink/90 transition shadow-sm">
                 포스트잇 붙이기
               </button>
-            </form>
-
-            <!-- 오른쪽: 포스트잇 보드 (각 포스트잇 상단에 마스킹 테이프 장식) -->
-            <div class="lg:col-span-8 space-y-4">
-              <div id="postit-list-wrap" class="bg-cream/45 rounded-2xl border border-dashed border-ink/15 p-5 sm:p-7 min-h-[360px]"></div>
-              <div id="postit-pagination"></div>
             </div>
-          </div>
+          </form>
+
+          <div id="postit-list-wrap"></div>
+          <div id="postit-pagination"></div>
         </div>
       `;
 
-      updatePostitList(student.id);
+      renderPostitColorPicker();
+      document.getElementById('postit-form').addEventListener('submit', e => handlePostitSubmit(e, studentId));
+      updatePostitList(studentId);
+    }
 
-      document.getElementById('postit-form').addEventListener('submit', async e => {
-        e.preventDefault();
-        const fromInput = document.getElementById('pi-from');
-        const msgInput = document.getElementById('pi-message');
-        const submitBtn = document.getElementById('pi-submit-btn');
+    function renderPostitColorPicker() {
+      const box = document.getElementById('postit-color-picker');
+      if (!box) return;
+      box.innerHTML = POSTIT_COLORS.map(c => `
+        <button type="button" onclick="selectPostitColor('${c.bg}')" title="${c.label}"
+          class="w-7 h-7 rounded-lg ${c.bg} border-2 transition ${
+            state.selectedPostitColor === c.bg ? 'border-ink scale-110 shadow-sm' : 'border-ink/15'
+          }"></button>
+      `).join('');
+    }
 
-        const from = fromInput.value.trim();
-        const message = msgInput.value.trim();
-        if (!from || !message) return;
+    function selectPostitColor(bgClass) {
+      state.selectedPostitColor = bgClass;
+      renderPostitColorPicker();
+    }
 
-        const now = new Date();
-        const date = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
-        const rotate = Number((Math.random() * 4 - 2).toFixed(1));
-        const note = {
-          studentId: student.id,
-          from,
-          message,
-          color: state.selectedPostitColor,
-          date,
-          rotate,
-          createdAtMs: Date.now()
-        };
-        state.postitPage = 1;
+    async function handlePostitSubmit(e, studentId) {
+      e.preventDefault();
+      const msgEl = document.getElementById('postit-message');
+      const fromEl = document.getElementById('postit-from');
+      const message = msgEl.value.trim();
+      const from = fromEl.value.trim();
+      if (!message || !from) return;
 
-        submitBtn.disabled = true;
-        try {
-          if (state.dbMode === 'firebase' && window.dbBridge) {
-            await window.dbBridge.savePostit(note);
-          } else {
-            const localNote = { ...note, id: `local_${Date.now()}` };
-            const all = loadLocalArray(STORAGE_KEYS.postits);
-            all.unshift(localNote);
-            saveLocalArray(STORAGE_KEYS.postits, all);
-            applyPostitsToStudents(all);
-            updatePostitList(student.id);
-          }
-          fromInput.value = '';
-          msgInput.value = '';
-          showToast('포스트잇을 붙였어요!');
-        } catch (err) {
-          console.error('Postit save error:', err);
-          showToast('저장에 실패했어요. 잠시 후 다시 시도해 주세요.');
-        } finally {
-          submitBtn.disabled = false;
+      const note = {
+        studentId,
+        message,
+        from,
+        color: state.selectedPostitColor,
+        createdAtMs: Date.now()
+      };
+
+      state.postitPage = 1;
+
+      try {
+        if (state.dbMode === 'firebase' && window.dbBridge) {
+          await window.dbBridge.savePostit(note);
+        } else {
+          const allNotes = getAllPostitsFlat();
+          allNotes.unshift({ ...note, id: `local_${Date.now()}` });
+          applyPostitsToStudents(allNotes);
+          saveLocalArray(STORAGE_KEYS.postits, allNotes);
+          updatePostitList(studentId);
         }
-      });
+        msgEl.value = '';
+        showToast('포스트잇을 붙였어요!');
+      } catch (err) {
+        console.error(err);
+        showToast('저장에 실패했어요.');
+      }
     }
 
     function updatePostitList(studentId) {
-      const student = state.students.find(s => s.id === studentId);
-      const badge = document.getElementById('postit-count-badge');
       const wrap = document.getElementById('postit-list-wrap');
-      const paginationEl = document.getElementById('postit-pagination');
-      if (!student || !wrap) return;
+      const pag = document.getElementById('postit-pagination');
+      const countEl = document.getElementById('postit-count');
+      const student = state.students.find(s => s.id === studentId);
+      if (!wrap || !student) return;
 
-      const totalItems = student.notes.length;
+      if (countEl) countEl.textContent = student.notes.length;
+
+      const total = student.notes.length;
       const perPage = state.pageSizes.postit;
-      const totalPages = Math.max(1, Math.ceil(totalItems / perPage));
+      const totalPages = Math.max(1, Math.ceil(total / perPage));
       state.postitPage = Math.max(1, Math.min(state.postitPage, totalPages));
+      const start = (state.postitPage - 1) * perPage;
+      const pageItems = student.notes.slice(start, start + perPage);
 
-      const startIdx = (state.postitPage - 1) * perPage;
-      const pageItems = student.notes.slice(startIdx, startIdx + perPage);
+      const rotations = ['-rotate-1', 'rotate-1', '-rotate-[0.6deg]', 'rotate-[0.8deg]', 'rotate-[0.5deg]', '-rotate-[0.9deg]'];
 
-      if (badge) badge.textContent = `붙은 쪽지 ${totalItems}장`;
-
-      wrap.innerHTML = totalItems === 0
-        ? `<div class="h-64 flex flex-col items-center justify-center text-center text-muted space-y-1">
-            <p class="text-xl">아직 붙은 포스트잇이 없어요.</p>
-            <p class="text-sm">${escapeHtml(student.name)}에게 첫 번째 포스트잇을 붙여주세요!</p>
-          </div>`
-        : `<div class="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-3">
-            ${pageItems.map(note => `
-              <article class="postit-note ${escapeHtml(note.color || 'bg-[#FAF0CA]')} rounded-2xl p-5 pt-7 border border-ink/10 relative flex flex-col justify-between min-h-[160px]" style="transform: rotate(${Number(note.rotate) || 0}deg);">
-                <div class="washi-tape -top-2.5 left-1/2 -translate-x-1/2"></div>
-                ${state.isAdmin
-                  ? `<button type="button" data-type="postit" data-id="${escapeHtml(String(note.id))}" onclick="requestDeleteFromEl(this)"
-                      class="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-paper/85 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs transition z-10">
-                      삭제
-                    </button>`
-                  : ''
-                }
-                <p class="text-lg text-ink leading-relaxed break-keep whitespace-pre-wrap">${escapeHtml(note.message)}</p>
-                <div class="mt-4 pt-2 border-t border-ink/10 flex items-center justify-between text-xs text-ink/70">
-                  <span>From. ${escapeHtml(note.from)}</span>
-                  <span>${escapeHtml(note.date)}</span>
-                </div>
-              </article>
-            `).join('')}
-          </div>`;
-
-      if (paginationEl) {
-        paginationEl.innerHTML = buildPaginationHtml(state.postitPage, totalItems, perPage, 'goPostitPage');
+      if (total === 0) {
+        wrap.innerHTML = `
+          <div class="rounded-2xl border border-dashed border-ink/15 p-12 text-center text-muted text-lg">
+            아직 붙은 포스트잇이 없어요. 첫 번째 편지를 붙여주세요!
+          </div>
+        `;
+      } else {
+        wrap.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 pt-2">
+            ${pageItems.map((n, idx) => {
+              const bgClass = POSTIT_COLORS.some(c => c.bg === n.color) ? n.color : POSTIT_COLORS[0].bg;
+              return `
+                <article class="postit-note relative ${bgClass} rounded-sm rounded-br-xl border border-ink/10 p-5 pt-7 min-h-[168px] flex flex-col justify-between ${rotations[idx % rotations.length]}">
+                  <div class="washi-tape top-[-9px] left-1/2 -translate-x-1/2 w-[56px] h-[18px] rotate-1 opacity-80"></div>
+                  <p class="text-lg text-ink leading-relaxed break-words whitespace-pre-line">${escapeHtml(n.message)}</p>
+                  <div class="flex items-center justify-between gap-2 pt-3 mt-3 border-t border-ink/10 text-sm text-ink/75">
+                    <span class="truncate">From. ${escapeHtml(n.from)}</span>
+                    ${state.isAdmin
+                      ? `<button type="button" data-type="postit" data-id="${escapeHtml(String(n.id))}" onclick="requestDeleteFromEl(this)"
+                          class="px-2 py-0.5 rounded-full bg-white/80 hover:bg-rose-50 border border-rose-200 text-rose-700 text-xs transition shrink-0">삭제</button>`
+                      : ''
+                    }
+                  </div>
+                </article>
+              `;
+            }).join('')}
+          </div>
+        `;
       }
+
+      if (pag) pag.innerHTML = buildPaginationHtml(state.postitPage, total, perPage, 'goPostitPage');
     }
 
     function goPostitPage(page) {
       state.postitPage = page;
-      if (state.selectedStudentId !== null) updatePostitList(state.selectedStudentId);
-      scrollToSectionTop('postit-list-wrap');
+      if (state.selectedStudentId !== null) {
+        updatePostitList(state.selectedStudentId);
+        scrollToSectionTop('postit-list-wrap');
+      }
     }
 
     /* =====================================================================
-     * 3. 사진첩 (우리들의 순간들 - 사진 & 영상 업로드 + 필터 + 페이지네이션)
+     * 3. 사진첩 (washi-tape 하단 ~ 실제 사진 상단 정확히 7px 간격, 9개 페이지네이션)
      * ===================================================================== */
     function renderGallery(container) {
       container.innerHTML = `
         <div class="space-y-6">
-          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-dashed border-ink/15 pb-4">
             <div>
-              <span class="inline-block px-3 py-1 rounded-full bg-skysoft/70 text-xs text-ink/80 mb-1.5">03 · ALBUM</span>
-              <h2 class="text-3xl text-ink">우리들의 순간들</h2>
-              <p class="text-muted text-base">함께 웃고 떠들었던 소중한 장면들을 모아봤어요.</p>
+              <span class="inline-block px-3 py-0.5 rounded-full bg-skysoft/85 text-xs text-ink/80 tracking-wider mb-1.5">03 · ALBUM</span>
+              <h2 class="text-3xl sm:text-4xl text-ink">사진첩</h2>
+              <p class="text-muted text-base mt-1">우리가 함께한 순간들을 사진과 영상으로 모아봐요.</p>
             </div>
-            <button type="button" onclick="openUploadModal()" class="self-start sm:self-auto inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-ink text-paper hover:bg-ink/90 transition shadow-sm text-base">
-              <span>+</span>
-              <span>사진 · 영상 올리기</span>
-            </button>
-          </div>
-
-          <!-- 필터 버튼 -->
-          <div class="flex items-center gap-2 flex-wrap">
-            ${[
-              { id: 'all', label: '전체' },
-              { id: 'photo', label: '사진' },
-              { id: 'video', label: '영상' },
-            ].map(f => `
-              <button type="button" onclick="setGalleryFilter('${f.id}')"
-                class="px-4 py-1.5 rounded-full text-sm sm:text-base border transition ${state.galleryFilter === f.id ? 'bg-ink text-paper border-ink' : 'bg-cream/70 text-muted border-ink/10 hover:bg-skysoft/40'}">
-                ${f.label}
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="inline-flex rounded-xl bg-cream border border-ink/10 p-1 text-sm">
+                <button type="button" onclick="setGalleryFilter('all')" class="gallery-filter-btn px-3 py-1.5 rounded-lg transition" data-filter="all">전체</button>
+                <button type="button" onclick="setGalleryFilter('photo')" class="gallery-filter-btn px-3 py-1.5 rounded-lg transition" data-filter="photo">사진</button>
+                <button type="button" onclick="setGalleryFilter('video')" class="gallery-filter-btn px-3 py-1.5 rounded-lg transition" data-filter="video">영상</button>
+              </div>
+              <button type="button" onclick="openUploadModal()"
+                class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-ink text-paper hover:bg-ink/90 transition shadow-sm text-sm sm:text-base">
+                <span>+</span>
+                <span>사진 · 영상 올리기</span>
               </button>
-            `).join('')}
+            </div>
           </div>
 
-          <!-- 갤러리 목록 -->
           <div id="gallery-list-wrap"></div>
           <div id="gallery-pagination"></div>
         </div>
       `;
 
+      updateGalleryFilterUI();
       updateGalleryList();
     }
 
-    function setGalleryFilter(filterId) {
-      state.galleryFilter = filterId;
+    function setGalleryFilter(filter) {
+      state.galleryFilter = filter;
       state.galleryPage = 1;
-      renderCurrentTab();
+      updateGalleryFilterUI();
+      updateGalleryList();
+    }
+
+    function updateGalleryFilterUI() {
+      document.querySelectorAll('.gallery-filter-btn').forEach(btn => {
+        const active = btn.dataset.filter === state.galleryFilter;
+        btn.className = `gallery-filter-btn px-3 py-1.5 rounded-lg transition ${
+          active ? 'bg-ink text-paper shadow-sm' : 'text-muted hover:text-ink'
+        }`;
+      });
     }
 
     function updateGalleryList() {
       const wrap = document.getElementById('gallery-list-wrap');
-      const paginationEl = document.getElementById('gallery-pagination');
+      const pag = document.getElementById('gallery-pagination');
       if (!wrap) return;
 
-      const filtered = state.gallery.filter(item =>
-        state.galleryFilter === 'all' ? true : item.type === state.galleryFilter
-      );
+      const filtered = state.gallery.filter(item => {
+        if (state.galleryFilter === 'all') return true;
+        return (item.mediaType || 'photo') === state.galleryFilter;
+      });
 
-      const totalItems = filtered.length;
+      const total = filtered.length;
       const perPage = state.pageSizes.gallery;
-      const totalPages = Math.max(1, Math.ceil(totalItems / perPage));
+      const totalPages = Math.max(1, Math.ceil(total / perPage));
       state.galleryPage = Math.max(1, Math.min(state.galleryPage, totalPages));
+      const start = (state.galleryPage - 1) * perPage;
+      const pageItems = filtered.slice(start, start + perPage);
 
-      const startIdx = (state.galleryPage - 1) * perPage;
-      const pageItems = filtered.slice(startIdx, startIdx + perPage);
-
-      wrap.innerHTML = totalItems === 0
-        ? `<div class="rounded-2xl bg-cream/45 border border-dashed border-ink/15 py-16 px-4 text-center text-muted space-y-1.5">
-            <p class="text-xl">아직 올라온 사진이나 영상이 없어요.</p>
-            <p class="text-sm">오른쪽 위 버튼을 눌러 우리 반의 소중한 순간을 기록해 보세요!</p>
-          </div>`
-        : `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-8 pt-3">
+      if (total === 0) {
+        wrap.innerHTML = `
+          <div class="rounded-2xl border border-dashed border-ink/15 p-12 text-center text-muted text-lg">
+            아직 올라온 추억이 없어요. 오른쪽 위 버튼으로 첫 사진을 올려보세요!
+          </div>
+        `;
+      } else {
+        // .washi-tape top:-10px, height:22px -> 하단 12px. pt-[19px] -> 테이프~사진 정확히 7px 간격
+        wrap.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-8 pt-4">
             ${pageItems.map(item => {
-              const safePhoto = sanitizeMediaUrl(item.mediaUrl || item.url || '');
+              const isVideo = item.mediaType === 'video';
+              const safeUrl = sanitizeMediaUrl(item.imageUrl || item.videoUrl || '');
               const safeId = escapeHtml(String(item.id));
               return `
-                <article data-id="${safeId}" onclick="openGalleryLightbox(this.dataset.id)" class="cursor-pointer group bg-paper rounded-2xl border border-ink/10 p-3.5 pt-[19px] pb-4 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all relative">
-                  <div class="washi-tape -top-2.5 left-1/2 -translate-x-1/2"></div>
-                  ${state.isAdmin
-                    ? `<button type="button" data-type="gallery" data-id="${safeId}" onclick="event.stopPropagation(); requestDeleteFromEl(this)"
-                        class="absolute top-2 right-2.5 z-20 px-2.5 py-1 rounded-full bg-paper/95 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs shadow-sm transition">
-                        삭제
-                      </button>`
-                    : ''
-                  }
-                  <div class="aspect-[4/3] rounded-xl overflow-hidden bg-cream relative flex items-center justify-center">
-                    ${item.type === 'video'
-                      ? `<div class="w-full h-full bg-skysoft/35 flex flex-col items-center justify-center text-ink/75 gap-2">
-                           <div class="w-12 h-12 rounded-full bg-paper/90 border border-ink/10 flex items-center justify-center shadow-sm">
-                             <svg class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-                           </div>
-                           <span class="text-xs px-2.5 py-0.5 rounded-full bg-paper/80 border border-ink/10">영상 보기</span>
+                <article data-id="${safeId}" onclick="openGalleryLightbox(this.dataset.id)"
+                  class="relative cursor-pointer group bg-paper rounded-xl border border-ink/10 px-3.5 pb-4 pt-[19px] shadow-sm hover:shadow-md hover:-translate-y-0.5 transition flex flex-col justify-between">
+                  <div class="washi-tape top-[-10px] left-1/2 -translate-x-1/2 -rotate-1 z-10"></div>
+                  <div class="w-full aspect-[4/3] rounded-lg overflow-hidden bg-cream border border-ink/5 flex items-center justify-center">
+                    ${isVideo
+                      ? `<div class="flex flex-col items-center justify-center gap-2 text-ink/75 p-4 text-center">
+                           <div class="w-12 h-12 rounded-full bg-ink/85 text-paper flex items-center justify-center text-lg pl-0.5 group-hover:scale-110 transition">▶</div>
+                           <span class="text-sm text-muted">영상 보기</span>
                          </div>`
-                      : `<img src="${safePhoto}" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />`
+                      : `<img src="${safeUrl}" alt="${escapeHtml(item.title || '사진')}" loading="lazy"
+                           class="w-full h-full object-cover group-hover:scale-[1.03] transition duration-300" />`
                     }
                   </div>
-                  <div class="mt-3 px-1">
-                    <h3 class="text-lg text-ink truncate">${escapeHtml(item.title)}</h3>
-                    <p class="text-xs text-muted mt-0.5">${escapeHtml(item.date)}</p>
+                  <div class="mt-3 space-y-1">
+                    <p class="text-lg text-ink truncate">${escapeHtml(item.title || '')}</p>
+                    <div class="flex items-center justify-between gap-2 text-xs text-muted">
+                      <span class="truncate">${escapeHtml(item.date || '')}</span>
+                      ${state.isAdmin
+                        ? `<button type="button" data-type="gallery" data-id="${safeId}" onclick="event.stopPropagation(); requestDeleteFromEl(this)"
+                            class="px-2 py-0.5 rounded-full bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs transition shrink-0">삭제</button>`
+                        : ''
+                      }
+                    </div>
                   </div>
                 </article>
               `;
             }).join('')}
-          </div>`;
-
-      if (paginationEl) {
-        paginationEl.innerHTML = buildPaginationHtml(state.galleryPage, totalItems, perPage, 'goGalleryPage');
+          </div>
+        `;
       }
+
+      if (pag) pag.innerHTML = buildPaginationHtml(state.galleryPage, total, perPage, 'goGalleryPage');
     }
 
     function goGalleryPage(page) {
@@ -1262,307 +1420,60 @@
       scrollToSectionTop('gallery-list-wrap');
     }
 
+    function getVideoEmbedUrl(url) {
+      if (!url) return null;
+      const ytMatch = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/)([A-Za-z0-9_-]{11})/);
+      if (ytMatch) return `https://www.youtube.com/embed/${ytMatch[1]}`;
+      const gdMatch = url.match(/drive\.google\.com\/file\/d\/([^/]+)/);
+      if (gdMatch) return `https://drive.google.com/file/d/${gdMatch[1]}/preview`;
+      return null;
+    }
+
     function openGalleryLightbox(itemId) {
-      const item = state.gallery.find(entry => String(entry.id) === String(itemId));
+      const item = state.gallery.find(i => String(i.id) === String(itemId));
       if (!item) return;
 
-      const body = document.getElementById('lightbox-body');
-      state.lightboxZoomed = false;
-
-      if (item.type === 'video') {
-        const videoInfo = parseVideoInfo(item.mediaUrl || item.url || '');
+      if (item.mediaType === 'video') {
+        const embedUrl = getVideoEmbedUrl(item.videoUrl);
+        const safeOriginal = sanitizeMediaUrl(item.videoUrl);
+        const body = document.getElementById('lightbox-body');
         body.innerHTML = `
-          <div class="space-y-4 pr-8">
-            <div>
-              <p class="text-xs text-muted">${escapeHtml(item.date)}</p>
-              <h3 class="text-2xl text-ink break-keep">${escapeHtml(item.title)}</h3>
-            </div>
-            ${videoInfo.embedUrl
-              ? `<div class="aspect-video w-full rounded-2xl overflow-hidden bg-ink/5 border border-ink/10">
-                   <iframe src="${escapeHtml(videoInfo.embedUrl)}" class="w-full h-full" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
-                 </div>`
-              : `<div class="rounded-2xl bg-skysoft/30 border border-ink/10 p-8 text-center space-y-3">
-                   <p class="text-ink">이 링크는 새 창에서 바로 재생할 수 있어요.</p>
-                 </div>`
-            }
-            ${videoInfo.originalUrl
-              ? `<div class="flex justify-end">
-                   <a href="${escapeHtml(videoInfo.originalUrl)}" target="_blank" rel="noopener noreferrer"
-                     class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-cream hover:bg-skysoft/45 border border-ink/10 text-sm text-ink transition">
-                     <span>원본 영상 새 창으로 열기</span>
-                     <span>↗</span>
-                   </a>
-                 </div>`
-              : ''
-            }
-          </div>
-        `;
-      } else {
-        const safeUrl = sanitizeMediaUrl(item.mediaUrl || item.url || '');
-        body.innerHTML = `
-          <div class="space-y-4">
+          <div class="space-y-4 pt-2">
             <div class="pr-10">
-              <p class="text-xs text-muted">${escapeHtml(item.date)}</p>
-              <h3 class="text-2xl text-ink break-keep">${escapeHtml(item.title)}</h3>
+              <h3 class="text-2xl text-ink">${escapeHtml(item.title || '영상')}</h3>
+              <p class="text-xs text-muted mt-0.5">${escapeHtml(item.date || '')}</p>
             </div>
-            <div id="lightbox-zoom-wrap" class="rounded-2xl overflow-auto max-h-[68vh] bg-cream/40 border border-ink/10 flex items-center justify-center p-2">
-              <img id="lightbox-zoom-img" src="${safeUrl}" alt="${escapeHtml(item.title)}" onclick="toggleLightboxZoom()" class="max-h-[64vh] w-auto max-w-full object-contain rounded-xl cursor-zoom-in transition-all" />
-            </div>
-            <div class="flex items-center justify-between gap-2">
-              <p class="text-xs text-muted">사진을 누르거나 오른쪽 버튼으로 확대할 수 있어요.</p>
-              <button id="lightbox-zoom-btn" type="button" onclick="toggleLightboxZoom()" class="px-3.5 py-1.5 rounded-xl bg-cream hover:bg-skysoft/45 border border-ink/10 text-sm text-ink transition whitespace-nowrap">
-                확대 (1.8x)
-              </button>
-            </div>
-          </div>
-        `;
-      }
-
-      const modal = document.getElementById('lightbox-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    /* =====================================================================
-     * 4. 학급일지 (날짜/제목 + 스캔 이미지 크게 보기)
-     * ===================================================================== */
-    function renderDiary(container) {
-      const total = state.diaries.length;
-      if (total === 0) {
-        container.innerHTML = `
-          <div class="space-y-6">
-            <div>
-              <span class="inline-block px-3 py-1 rounded-full bg-butter/80 text-xs text-ink/80 mb-1.5">04 · DIARY</span>
-              <h2 class="text-3xl text-ink">학급일지</h2>
-              <p class="text-muted text-base">우리 반의 하루하루를 기록한 소중한 이야기예요.</p>
-            </div>
-            <div class="lined-paper rounded-2xl border border-ink/10 p-8 sm:p-12 text-center space-y-2 min-h-[340px] flex flex-col items-center justify-center">
-              <p class="text-2xl text-ink/80">아직 펼쳐볼 학급일지가 없어요.</p>
-              <p class="text-base text-muted break-keep max-w-md">
-                스캔한 손글씨 일지 사진과 날짜·한 줄 제목을 추가하면 이곳에서 책장 넘기듯 크게 볼 수 있어요!
-              </p>
-            </div>
-          </div>
-        `;
-        return;
-      }
-
-      state.diaryIndex = Math.max(0, Math.min(state.diaryIndex, total - 1));
-      const diary = state.diaries[state.diaryIndex];
-      const safeImg = sanitizeMediaUrl(diary.imageUrl || '');
-
-      container.innerHTML = `
-        <div class="space-y-6">
-          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-            <div>
-              <span class="inline-block px-3 py-1 rounded-full bg-butter/80 text-xs text-ink/80 mb-1.5">04 · DIARY</span>
-              <h2 class="text-3xl text-ink">학급일지</h2>
-              <p class="text-muted text-base">하루의 순간을 넘겨보세요.</p>
-            </div>
-            <div class="flex items-center gap-2">
-              <button type="button" onclick="prevDiary()" ${state.diaryIndex <= 0 ? 'disabled' : ''}
-                class="px-4 py-2 rounded-xl bg-cream border border-ink/10 text-sm text-ink hover:bg-butter/50 disabled:opacity-40 transition">
-                ‹ 이전 일지
-              </button>
-              <span class="text-sm text-muted px-2">${state.diaryIndex + 1} / ${total}</span>
-              <button type="button" onclick="nextDiary()" ${state.diaryIndex >= total - 1 ? 'disabled' : ''}
-                class="px-4 py-2 rounded-xl bg-cream border border-ink/10 text-sm text-ink hover:bg-butter/50 disabled:opacity-40 transition">
-                다음 일지 ›
-              </button>
-            </div>
-          </div>
-
-          <article class="bg-paper rounded-2xl border border-ink/10 p-5 sm:p-8 shadow-sm space-y-4">
-            <div class="flex flex-wrap items-end justify-between gap-3 border-b border-dashed border-ink/15 pb-3">
-              <div>
-                <p class="text-sm text-muted">${escapeHtml(diary.date || '')}</p>
-                <h3 class="text-2xl sm:text-3xl text-ink">${escapeHtml(diary.title || '학급일지')}</h3>
-              </div>
-              ${safeImg
-                ? `<button type="button" onclick="openDiaryLightbox(${state.diaryIndex})" class="px-4 py-2 rounded-xl bg-butter/70 hover:bg-butter border border-ink/10 text-sm text-ink transition">
-                    크게 보기
-                  </button>`
-                : ''
-              }
-            </div>
-            ${safeImg
-              ? `<div class="flex justify-center">
-                   <img src="${safeImg}" alt="${escapeHtml(diary.title || '학급일지')}" onclick="openDiaryLightbox(${state.diaryIndex})"
-                     class="max-h-[65vh] w-auto max-w-full rounded-xl border border-ink/10 shadow-sm cursor-zoom-in" />
+            ${embedUrl
+              ? `<div class="w-full aspect-video rounded-2xl overflow-hidden bg-black">
+                   <iframe src="${embedUrl}" class="w-full h-full" frameborder="0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
                  </div>`
-              : ''
+              : `<div class="p-8 rounded-2xl bg-cream text-center space-y-3">
+                   <p class="text-sm text-muted">외부 영상 링크입니다.</p>
+                   <a href="${safeOriginal}" target="_blank" rel="noopener noreferrer"
+                     class="inline-block px-5 py-2.5 rounded-xl bg-ink text-paper text-sm hover:bg-ink/90">새 창에서 영상 보기 ↗</a>
+                 </div>`
             }
-            ${diary.caption
-              ? `<p class="text-lg text-ink/85 leading-relaxed break-keep whitespace-pre-wrap">${escapeHtml(diary.caption)}</p>`
-              : ''
-            }
-          </article>
-        </div>
-      `;
-    }
-
-    function prevDiary() {
-      if (state.diaryIndex > 0) {
-        state.diaryIndex -= 1;
-        renderCurrentTab();
-      }
-    }
-
-    function nextDiary() {
-      if (state.diaryIndex < state.diaries.length - 1) {
-        state.diaryIndex += 1;
-        renderCurrentTab();
-      }
-    }
-
-    function openDiaryLightbox(index) {
-      const diary = state.diaries[index];
-      if (!diary || !diary.imageUrl) return;
-      openZoomableImageLightbox(diary.imageUrl, diary.title || '학급일지', diary.date || '');
-    }
-
-    /* =====================================================================
-     * 5. 이 달의 친구 (바깥 회색 블럭 제거 + 크게 보기 & 확대)
-     * ===================================================================== */
-    function renderFriendOfMonth(container) {
-      const month = state.selectedMonth;
-      const entry = state.friendsOfMonth[month] || {
-        imageUrl: `images/friend-${String(month).padStart(2, '0')}.png`,
-        caption: `${month}월 이 달의 친구`
-      };
-      const safePath = sanitizeMediaUrl(entry.imageUrl);
-
-      container.innerHTML = `
-        <div class="space-y-6">
-          <div>
-            <span class="inline-block px-3 py-1 rounded-full bg-sage/80 text-xs text-ink/80 mb-1.5">05 · FRIEND</span>
-            <h2 class="text-3xl text-ink">이 달의 친구</h2>
-            <p class="text-muted text-base">매달 우리 반을 빛낸 주인공들이에요.</p>
           </div>
-
-          <!-- 월 선택 버튼 (3,4,5,6,8,9,10,11,12월) -->
-          <div class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
-            ${FRIEND_MONTHS.map(m => `
-              <button type="button" onclick="selectFriendMonth(${m})"
-                class="px-4 min-h-[42px] rounded-full text-sm sm:text-base whitespace-nowrap border transition ${
-                  month === m
-                    ? 'bg-ink text-paper border-ink shadow-sm'
-                    : 'bg-paper text-ink/75 border-ink/10 hover:bg-sage/40'
-                }">
-                ${m}월
-              </button>
-            `).join('')}
-          </div>
-
-          <!-- 이미지 표시 영역 (바깥 회색/크림색 블럭 없음) -->
-          <div class="pt-1 flex flex-col items-center gap-4">
-            <img id="friend-month-img"
-              src="${safePath}"
-              alt="${month}월 이 달의 친구"
-              onclick="openFriendLightbox(${month})"
-              onerror="handleFriendImgError(this, '${escapeHtml(entry.imageUrl)}')"
-              class="w-full max-w-2xl h-auto rounded-2xl border border-ink/10 shadow-sm cursor-zoom-in bg-paper" />
-
-            <div id="friend-img-fallback" class="hidden w-full max-w-2xl rounded-2xl border border-dashed border-ink/20 py-14 px-6 text-center space-y-2">
-              <p class="text-xl text-ink/80">${month}월 이 달의 친구 사진이 아직 올라오지 않았어요.</p>
-              <p class="text-sm text-muted">GitHub 저장소의 <code class="px-2 py-0.5 rounded bg-paper border border-ink/10">${escapeHtml(entry.imageUrl)}</code> 위치에 파일을 올려주세요.</p>
-            </div>
-          </div>
-        </div>
-      `;
-    }
-
-    function handleFriendImgError(imgEl, path) {
-      imgEl.classList.add('hidden');
-      const fallback = document.getElementById('friend-img-fallback');
-      if (fallback) fallback.classList.remove('hidden');
-    }
-
-    function selectFriendMonth(month) {
-      state.selectedMonth = month;
-      renderCurrentTab();
-    }
-
-    function openFriendLightbox(month) {
-      const entry = state.friendsOfMonth[month];
-      if (!entry) return;
-      openZoomableImageLightbox(entry.imageUrl, entry.caption || `${month}월 이 달의 친구`, '');
-    }
-
-    function openZoomableImageLightbox(imageUrl, title, subtitle) {
-      const safeUrl = sanitizeMediaUrl(imageUrl);
-      const body = document.getElementById('lightbox-body');
-      state.lightboxZoomed = false;
-
-      body.innerHTML = `
-        <div class="space-y-4">
-          <div class="pr-10">
-            ${subtitle ? `<p class="text-xs text-muted">${escapeHtml(subtitle)}</p>` : ''}
-            <h3 class="text-2xl text-ink break-keep">${escapeHtml(title)}</h3>
-          </div>
-          <div id="lightbox-zoom-wrap" class="rounded-2xl overflow-auto max-h-[68vh] bg-paper border border-ink/10 flex items-center justify-center p-2">
-            <img id="lightbox-zoom-img" src="${safeUrl}" alt="${escapeHtml(title)}"
-              onclick="toggleLightboxZoom()"
-              onerror="this.parentElement.innerHTML='<p class=\\'py-14 text-muted text-center text-base\\'>이미지 파일을 아직 찾을 수 없어요.</p>'"
-              class="max-h-[64vh] w-auto max-w-full object-contain rounded-xl cursor-zoom-in transition-all" />
-          </div>
-          <div class="flex items-center justify-between gap-2">
-            <p class="text-xs text-muted">이미지를 누르거나 버튼을 눌러 확대·축소하세요.</p>
-            <button id="lightbox-zoom-btn" type="button" onclick="toggleLightboxZoom()"
-              class="px-4 py-1.5 rounded-xl bg-cream hover:bg-sage/50 border border-ink/10 text-sm text-ink transition whitespace-nowrap">
-              확대 (1.8x)
-            </button>
-          </div>
-        </div>
-      `;
-
-      const modal = document.getElementById('lightbox-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function toggleLightboxZoom() {
-      const img = document.getElementById('lightbox-zoom-img');
-      const wrap = document.getElementById('lightbox-zoom-wrap');
-      const btn = document.getElementById('lightbox-zoom-btn');
-      if (!img || !wrap) return;
-
-      state.lightboxZoomed = !state.lightboxZoomed;
-      if (state.lightboxZoomed) {
-        wrap.classList.remove('items-center', 'justify-center');
-        wrap.classList.add('items-start', 'justify-start');
-        img.classList.remove('max-h-[64vh]', 'max-w-full', 'cursor-zoom-in');
-        img.classList.add('w-[180%]', 'max-w-none', 'cursor-zoom-out');
-        if (btn) btn.textContent = '화면 맞춤';
+        `;
+        const modal = document.getElementById('lightbox-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
       } else {
-        wrap.classList.add('items-center', 'justify-center');
-        wrap.classList.remove('items-start', 'justify-start');
-        img.classList.add('max-h-[64vh]', 'max-w-full', 'cursor-zoom-in');
-        img.classList.remove('w-[180%]', 'max-w-none', 'cursor-zoom-out');
-        if (btn) btn.textContent = '확대 (1.8x)';
+        openZoomableImageLightbox(item.imageUrl, item.title || '사진', item.date || '');
       }
     }
 
-    function closeLightbox(event) {
-      if (event && event.target && event.target.id !== 'lightbox-modal') return;
-      const modal = document.getElementById('lightbox-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-      document.getElementById('lightbox-body').innerHTML = '';
-      state.lightboxZoomed = false;
-    }
-
     /* =====================================================================
-     * 업로드 모달 (사진 자동 압축 / 영상 링크 공유)
+     * 사진/영상 업로드 모달 핸들러
      * ===================================================================== */
     function openUploadModal() {
-      const modal = document.getElementById('upload-modal');
       const dateInput = document.getElementById('upload-date');
       if (dateInput && !dateInput.value) {
         const now = new Date();
         dateInput.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
       }
-      switchUploadMode(state.uploadMode);
+      switchUploadMode('photo');
+      const modal = document.getElementById('upload-modal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
     }
@@ -1600,7 +1511,526 @@
       }
     }
 
-    function compressImageToDataUrl(file) {
+    document.getElementById('upload-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const title = document.getElementById('upload-title').value.trim();
+      const date = document.getElementById('upload-date').value;
+      const submitBtn = document.getElementById('upload-submit-btn');
+
+      if (!title || !date) return;
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = '올리는 중...';
+
+      try {
+        const entry = {
+          mediaType: state.uploadMode,
+          title,
+          date: date.replace(/-/g, '.'),
+          createdAtMs: Date.now()
+        };
+
+        if (state.uploadMode === 'photo') {
+          const fileInput = document.getElementById('upload-file');
+          const file = fileInput.files && fileInput.files[0];
+          if (!file) {
+            showToast('사진 파일을 선택해 주세요.');
+            return;
+          }
+          const compressed = await compressImageToDataUrl(file, 1280);
+          if (compressed.length > 900000) {
+            showToast('사진 용량이 너무 커요. 다른 사진으로 시도해 주세요.');
+            return;
+          }
+          entry.imageUrl = compressed;
+        } else {
+          const videoUrl = document.getElementById('upload-video-url').value.trim();
+          if (!videoUrl) {
+            showToast('영상 링크를 입력해 주세요.');
+            return;
+          }
+          entry.videoUrl = videoUrl;
+        }
+
+        state.galleryPage = 1;
+
+        if (state.dbMode === 'firebase' && window.dbBridge) {
+          await window.dbBridge.saveGallery(entry);
+        } else {
+          state.gallery.unshift({ ...entry, id: `local_${Date.now()}` });
+          saveLocalArray(STORAGE_KEYS.gallery, state.gallery);
+          updateGalleryList();
+        }
+
+        document.getElementById('upload-title').value = '';
+        document.getElementById('upload-file').value = '';
+        document.getElementById('upload-video-url').value = '';
+        closeUploadModal();
+        showToast('추억을 사진첩에 기록했어요!');
+      } catch (err) {
+        console.error(err);
+        showToast('올리기에 실패했어요. 잠시 후 다시 시도해 주세요.');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = '추억 기록하기';
+      }
+    });
+
+    /* =====================================================================
+     * 4. 학급일지 (선생님 관리자 전용 업로드 + 목록 클릭 시 제목·손글씨 사진 보기)
+     * ===================================================================== */
+    function renderDiary(container) {
+      if (state.selectedDiaryId !== null) {
+        renderDiaryDetail(container, state.selectedDiaryId);
+        return;
+      }
+
+      const totalItems = state.diaries.length;
+      const perPage = state.pageSizes.diary;
+      const totalPages = Math.max(1, Math.ceil(totalItems / perPage));
+      state.diaryPage = Math.max(1, Math.min(state.diaryPage, totalPages));
+      const startIdx = (state.diaryPage - 1) * perPage;
+      const pageItems = state.diaries.slice(startIdx, startIdx + perPage);
+
+      container.innerHTML = `
+        <div class="space-y-6">
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-dashed border-ink/15 pb-4">
+            <div>
+              <span class="inline-block px-3 py-0.5 rounded-full bg-butter/85 text-xs text-ink/80 tracking-wider mb-1.5">04 · DIARY</span>
+              <h2 class="text-3xl sm:text-4xl text-ink">학급일지</h2>
+              <p class="text-muted text-base mt-1">우리 반의 하루하루를 손글씨로 기록한 이야기예요.</p>
+            </div>
+            ${state.isAdmin
+              ? `<button type="button" onclick="openDiaryModal()"
+                  class="self-start md:self-auto inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-ink text-paper hover:bg-ink/90 transition shadow-sm text-sm sm:text-base">
+                  <span>+</span>
+                  <span>학급일지 올리기</span>
+                </button>`
+              : ''
+            }
+          </div>
+
+          <div id="diary-list-wrap">
+            ${totalItems === 0
+              ? `<div class="lined-paper rounded-2xl border border-ink/10 p-10 sm:p-14 text-center space-y-2 min-h-[300px] flex flex-col items-center justify-center">
+                  <p class="text-2xl text-ink/80">아직 펼쳐볼 학급일지가 없어요.</p>
+                  <p class="text-base text-muted break-keep max-w-md">
+                    ${state.isAdmin
+                      ? '오른쪽 위 [학급일지 올리기] 버튼으로 날짜·날씨·제목과 손글씨 사진을 올려주세요!'
+                      : '선생님이 학급일지를 올리면 이곳에서 날짜별로 펼쳐볼 수 있어요.'
+                    }
+                  </p>
+                </div>`
+              : `<div class="bg-paper rounded-2xl border border-ink/10 divide-y divide-dashed divide-ink/15 overflow-hidden shadow-sm">
+                  ${pageItems.map(diary => {
+                    const weather = getWeatherMeta(diary.weather);
+                    const safeId = escapeHtml(String(diary.id));
+                    return `
+                      <div data-id="${safeId}" onclick="openDiaryDetail(this.dataset.id)"
+                        class="group cursor-pointer px-4 sm:px-6 py-4 hover:bg-butter/25 transition flex items-center justify-between gap-3">
+                        <div class="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-4 min-w-0 flex-1">
+                          <div class="flex items-center gap-2 shrink-0">
+                            <span class="px-2.5 py-0.5 rounded-full bg-cream border border-ink/10 text-xs sm:text-sm text-muted whitespace-nowrap">
+                              ${escapeHtml(diary.date || formatKoreanDateWithWeekday(diary.rawDate))}
+                            </span>
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-butter/40 border border-ink/10 text-xs text-ink/85" title="${weather.label}">
+                              ${weather.icon}
+                              <span class="hidden sm:inline">${weather.label}</span>
+                            </span>
+                          </div>
+                          <p class="text-lg sm:text-xl text-ink truncate group-hover:text-ink/80">${escapeHtml(diary.title || '제목 없음')}</p>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                          ${state.isAdmin
+                            ? `<button type="button" data-type="diary" data-id="${safeId}" onclick="event.stopPropagation(); requestDeleteFromEl(this)"
+                                class="px-2.5 py-0.5 rounded-full bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs transition">
+                                삭제
+                              </button>`
+                            : ''
+                          }
+                          <span class="text-sm text-muted group-hover:text-ink transition">→</span>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>`
+            }
+          </div>
+          <div id="diary-pagination">
+            ${buildPaginationHtml(state.diaryPage, totalItems, perPage, 'goDiaryPage')}
+          </div>
+        </div>
+      `;
+    }
+
+    function goDiaryPage(page) {
+      state.diaryPage = page;
+      renderCurrentTab();
+      scrollToSectionTop('diary-list-wrap');
+    }
+
+    function openDiaryDetail(diaryId) {
+      state.selectedDiaryId = String(diaryId);
+      renderCurrentTab();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function backToDiaryList() {
+      state.selectedDiaryId = null;
+      renderCurrentTab();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderDiaryDetail(container, diaryId) {
+      const idx = state.diaries.findIndex(d => String(d.id) === String(diaryId));
+      if (idx === -1) {
+        state.selectedDiaryId = null;
+        renderDiary(container);
+        return;
+      }
+
+      const diary = state.diaries[idx];
+      const weather = getWeatherMeta(diary.weather);
+      const safeImg = sanitizeMediaUrl(diary.imageUrl || '');
+      const safeId = escapeHtml(String(diary.id));
+      const prevEntry = idx > 0 ? state.diaries[idx - 1] : null;
+      const nextEntry = idx < state.diaries.length - 1 ? state.diaries[idx + 1] : null;
+
+      container.innerHTML = `
+        <div class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2.5">
+            <button type="button" onclick="backToDiaryList()" class="px-4 py-2 rounded-xl bg-cream hover:bg-butter/45 border border-ink/10 text-sm sm:text-base text-ink transition">
+              ← 목록으로
+            </button>
+            <div class="flex items-center gap-2">
+              ${prevEntry
+                ? `<button type="button" data-id="${escapeHtml(String(prevEntry.id))}" onclick="openDiaryDetail(this.dataset.id)"
+                    class="px-3.5 py-2 rounded-xl bg-cream border border-ink/10 text-sm text-ink hover:bg-butter/45 transition">
+                    ‹ 이전
+                  </button>`
+                : ''
+              }
+              ${nextEntry
+                ? `<button type="button" data-id="${escapeHtml(String(nextEntry.id))}" onclick="openDiaryDetail(this.dataset.id)"
+                    class="px-3.5 py-2 rounded-xl bg-cream border border-ink/10 text-sm text-ink hover:bg-butter/45 transition">
+                    다음 ›
+                  </button>`
+                : ''
+              }
+              ${state.isAdmin
+                ? `<button type="button" data-type="diary" data-id="${safeId}" onclick="requestDeleteFromEl(this)"
+                    class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-sm transition">
+                    삭제
+                  </button>`
+                : ''
+              }
+            </div>
+          </div>
+
+          <article class="bg-paper rounded-2xl border border-ink/10 p-5 sm:p-8 shadow-sm space-y-5">
+            <div class="space-y-2 border-b border-dashed border-ink/15 pb-4">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-3 py-1 rounded-full bg-cream border border-ink/10 text-sm text-muted">
+                  ${escapeHtml(diary.date || formatKoreanDateWithWeekday(diary.rawDate))}
+                </span>
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-butter/45 border border-ink/10 text-sm text-ink">
+                  ${weather.icon}
+                  <span>${weather.label}</span>
+                </span>
+              </div>
+              <h3 class="text-2xl sm:text-3xl text-ink break-keep pt-1">${escapeHtml(diary.title || '학급일지')}</h3>
+            </div>
+
+            ${safeImg
+              ? `<div class="space-y-2">
+                   <img src="${safeImg}" alt="${escapeHtml(diary.title || '학급일지')}"
+                     data-id="${safeId}" onclick="openDiaryLightboxById(this.dataset.id)"
+                     class="w-full h-auto rounded-xl border border-ink/10 shadow-sm cursor-zoom-in bg-paper" />
+                   <p class="text-xs text-muted text-right">사진을 누르면 크게 확대해서 볼 수 있어요.</p>
+                 </div>`
+              : ''
+            }
+          </article>
+        </div>
+      `;
+    }
+
+    function openDiaryLightboxById(diaryId) {
+      const diary = state.diaries.find(d => String(d.id) === String(diaryId));
+      if (!diary || !diary.imageUrl) return;
+      const weather = getWeatherMeta(diary.weather);
+      const subtitle = `${diary.date || formatKoreanDateWithWeekday(diary.rawDate)} · ${weather.label}`;
+      openZoomableImageLightbox(diary.imageUrl, diary.title || '학급일지', subtitle);
+    }
+
+    /* =====================================================================
+     * 학급일지 업로드 모달 (관리자 전용)
+     * ===================================================================== */
+    function renderDiaryWeatherOptions() {
+      const box = document.getElementById('diary-weather-options');
+      if (!box) return;
+      box.innerHTML = WEATHER_OPTIONS.map(w => {
+        const active = state.selectedDiaryWeather === w.id;
+        return `
+          <button type="button" onclick="selectDiaryWeather('${w.id}')"
+            class="flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-xl border text-xs transition ${
+              active
+                ? 'bg-butter/75 border-ink text-ink font-bold shadow-sm'
+                : 'bg-cream/60 border-ink/10 text-muted hover:bg-butter/30'
+            }">
+            ${w.icon}
+            <span>${w.label}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectDiaryWeather(weatherId) {
+      state.selectedDiaryWeather = weatherId;
+      renderDiaryWeatherOptions();
+    }
+
+    function updateDiaryDatePreview() {
+      const dateInput = document.getElementById('diary-date');
+      const preview = document.getElementById('diary-date-preview');
+      if (!dateInput || !preview) return;
+      preview.textContent = formatKoreanDateWithWeekday(dateInput.value);
+    }
+
+    function openDiaryModal() {
+      if (!state.isAdmin) {
+        showToast('선생님 관리자 로그인 후 올릴 수 있어요.');
+        return;
+      }
+      const dateInput = document.getElementById('diary-date');
+      if (dateInput && !dateInput.value) {
+        const now = new Date();
+        dateInput.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      }
+      updateDiaryDatePreview();
+      renderDiaryWeatherOptions();
+
+      const modal = document.getElementById('diary-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeDiaryModal(event) {
+      if (event && event.target && event.target.id !== 'diary-modal') return;
+      const modal = document.getElementById('diary-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    document.getElementById('diary-date').addEventListener('change', updateDiaryDatePreview);
+
+    document.getElementById('diary-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      if (!state.isAdmin) {
+        showToast('선생님 관리자만 학급일지를 올릴 수 있어요.');
+        return;
+      }
+
+      const dateInput = document.getElementById('diary-date');
+      const titleInput = document.getElementById('diary-title');
+      const fileInput = document.getElementById('diary-file');
+      const submitBtn = document.getElementById('diary-submit-btn');
+
+      const rawDate = dateInput.value;
+      const title = titleInput.value.trim();
+      const file = fileInput.files && fileInput.files[0];
+      if (!rawDate || !title || !file) return;
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = '올리는 중...';
+
+      try {
+        const compressed = await compressImageToDataUrl(file, 1600);
+        if (compressed.length > 950000) {
+          showToast('사진 용량이 너무 커서 줄이지 못했어요. 다른 파일로 시도해 주세요.');
+          return;
+        }
+
+        const entry = {
+          rawDate,
+          date: formatKoreanDateWithWeekday(rawDate),
+          weather: state.selectedDiaryWeather || 'sunny',
+          title,
+          imageUrl: compressed,
+          createdAtMs: Date.now()
+        };
+
+        state.diaryPage = 1;
+        state.selectedDiaryId = null;
+
+        if (state.dbMode === 'firebase' && window.dbBridge) {
+          await window.dbBridge.saveDiary(entry);
+        } else {
+          state.diaries.unshift({ ...entry, id: `local_${Date.now()}` });
+          state.diaries.sort((a, b) =>
+            (b.rawDate || '').localeCompare(a.rawDate || '') || ((b.createdAtMs || 0) - (a.createdAtMs || 0))
+          );
+          saveLocalArray(STORAGE_KEYS.diaries, state.diaries);
+          renderCurrentTab();
+        }
+
+        titleInput.value = '';
+        fileInput.value = '';
+        closeDiaryModal();
+        showToast('학급일지를 올렸어요!');
+      } catch (err) {
+        console.error('Diary upload error:', err);
+        showToast('저장에 실패했어요. Firestore 규칙에 diaries 권한이 있는지 확인해 주세요.');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = '일지 올리기';
+      }
+    });
+
+    /* =====================================================================
+     * 5. 이 달의 친구 (포스트잇형 월 버튼 헤더 우측 하단 정렬, 부제/크게보기 버튼 제거)
+     * ===================================================================== */
+    function renderFriendOfMonth(container) {
+      const month = state.selectedMonth;
+      const entry = state.friendsOfMonth[month] || {
+        imageUrl: `images/friend-${String(month).padStart(2, '0')}.png`,
+        caption: `${month}월 이 달의 친구`
+      };
+      const safePath = sanitizeMediaUrl(entry.imageUrl);
+      const stickyPalette = [
+        'bg-[#FAF0CA]', 'bg-[#F8DFD6]', 'bg-[#E1ECDC]',
+        'bg-[#DFECF2]', 'bg-[#F9E1E5]'
+      ];
+      const stickyTilts = ['-rotate-2', 'rotate-1', '-rotate-1', 'rotate-2', '-rotate-[1.5deg]'];
+
+      container.innerHTML = `
+        <div class="space-y-6">
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-dashed border-ink/15 pb-4">
+            <div class="shrink-0">
+              <span class="inline-block px-3 py-0.5 rounded-full bg-sage/85 text-xs text-ink/80 tracking-wider mb-1.5">05 · FRIEND</span>
+              <h2 class="text-3xl sm:text-4xl text-ink">이 달의 친구</h2>
+              <p class="text-muted text-base mt-1">매달 우리 반을 따뜻하게 빛낸 주인공들이에요.</p>
+            </div>
+
+            <!-- 포스트잇 형식 월 선택 버튼 (편지함 검색창 · 사진첩 올리기 버튼과 같은 높이) -->
+            <div class="flex items-center gap-2 overflow-x-auto py-1.5 px-1 no-scrollbar max-w-full">
+              ${FRIEND_MONTHS.map((m, idx) => {
+                const active = month === m;
+                const bg = stickyPalette[idx % stickyPalette.length];
+                const tilt = active ? 'rotate-0 -translate-y-1' : stickyTilts[idx % stickyTilts.length];
+                return `
+                  <button type="button" onclick="selectFriendMonth(${m})"
+                    class="postit-note relative shrink-0 min-w-[46px] px-3 py-2 pt-2.5 rounded-sm rounded-br-lg text-sm sm:text-base whitespace-nowrap border transition ${bg} ${tilt} ${
+                      active
+                        ? 'border-ink text-ink ring-2 ring-ink/15 z-10'
+                        : 'border-ink/15 text-ink/75 opacity-85 hover:opacity-100'
+                    }">
+                    <span class="absolute top-0 left-0 right-0 h-1 bg-ink/10 rounded-t-sm"></span>
+                    ${m}월
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- 이미지 직접 표시 (바깥 회색 블럭 없음, 하단 부제 및 크게보기 버튼 제거) -->
+          <div class="w-full flex flex-col items-center">
+            <img id="friend-month-img" src="${safePath}" alt="${month}월 이 달의 친구"
+              onclick="openFriendLightbox(${month})"
+              onerror="handleFriendImgError(this)"
+              class="w-full max-w-2xl h-auto rounded-2xl shadow-sm cursor-zoom-in" />
+            <div id="friend-img-fallback" class="hidden w-full max-w-2xl rounded-2xl border border-dashed border-ink/15 p-10 text-center space-y-2">
+              <p class="text-xl text-ink/75">${month}월 이 달의 친구를 준비 중이에요.</p>
+              <p class="text-xs text-muted">GitHub 저장소의 images/friend-${String(month).padStart(2, '0')}.png 파일을 올리면 여기에 표시돼요.</p>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function selectFriendMonth(month) {
+      state.selectedMonth = month;
+      renderCurrentTab();
+    }
+
+    function handleFriendImgError(imgEl) {
+      imgEl.classList.add('hidden');
+      const fb = document.getElementById('friend-img-fallback');
+      if (fb) fb.classList.remove('hidden');
+    }
+
+    function openFriendLightbox(month) {
+      const entry = state.friendsOfMonth[month];
+      if (!entry) return;
+      openZoomableImageLightbox(entry.imageUrl, `${month}월 이 달의 친구`, '');
+    }
+
+    /* =====================================================================
+     * 공통 크게 보기 팝업 (모바일 확대 안내 문구 제거됨)
+     * ===================================================================== */
+    function openZoomableImageLightbox(imageUrl, title, subtitle) {
+      const safeUrl = sanitizeMediaUrl(imageUrl);
+      if (!safeUrl) return;
+      state.lightboxZoomed = false;
+
+      const body = document.getElementById('lightbox-body');
+      body.innerHTML = `
+        <div class="space-y-4 pt-1">
+          <div class="flex flex-wrap items-center justify-between gap-2 pr-10">
+            <div>
+              <h3 class="text-2xl text-ink">${escapeHtml(title || '')}</h3>
+              ${subtitle ? `<p class="text-xs text-muted mt-0.5">${escapeHtml(subtitle)}</p>` : ''}
+            </div>
+            <button id="lightbox-zoom-btn" type="button" onclick="toggleLightboxZoom()"
+              class="px-3.5 py-1.5 rounded-xl bg-cream hover:bg-kraft/40 border border-ink/10 text-xs text-ink transition">
+              확대 (1.8x)
+            </button>
+          </div>
+          <div class="overflow-auto rounded-2xl border border-ink/10 bg-cream/40 max-h-[72vh]">
+            <img id="lightbox-zoom-img" src="${safeUrl}" alt="${escapeHtml(title || '')}"
+              onclick="toggleLightboxZoom()"
+              class="w-full h-auto transition-all duration-200 cursor-zoom-in block mx-auto" />
+          </div>
+        </div>
+      `;
+
+      const modal = document.getElementById('lightbox-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function toggleLightboxZoom() {
+      const img = document.getElementById('lightbox-zoom-img');
+      const btn = document.getElementById('lightbox-zoom-btn');
+      if (!img) return;
+      state.lightboxZoomed = !state.lightboxZoomed;
+      if (state.lightboxZoomed) {
+        img.style.width = '180%';
+        img.style.maxWidth = 'none';
+        img.classList.remove('cursor-zoom-in');
+        img.classList.add('cursor-zoom-out');
+        if (btn) btn.textContent = '원래 크기';
+      } else {
+        img.style.width = '100%';
+        img.style.maxWidth = '';
+        img.classList.remove('cursor-zoom-out');
+        img.classList.add('cursor-zoom-in');
+        if (btn) btn.textContent = '확대 (1.8x)';
+      }
+    }
+
+    function closeLightbox(event) {
+      if (event && event.target && event.target.id !== 'lightbox-modal') return;
+      const modal = document.getElementById('lightbox-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      document.getElementById('lightbox-body').innerHTML = '';
+    }
+
+    /* =====================================================================
+     * 이미지 자동 압축 (사진첩 · 학급일지 공용)
+     * ===================================================================== */
+    function compressImageToDataUrl(file, maxLimit = 1280) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onerror = () => reject(new Error('파일을 읽지 못했어요.'));
@@ -1611,36 +2041,31 @@
             try {
               const canvas = document.createElement('canvas');
               const ctx = canvas.getContext('2d');
-              const maxLimit = 1280;
               let width = img.width;
               let height = img.height;
 
               if (width > maxLimit || height > maxLimit) {
-                const ratio = Math.min(maxLimit / width, maxLimit / height);
-                width = Math.round(width * ratio);
-                height = Math.round(height * ratio);
-              }
-
-              let dataUrl = '';
-              // Firestore 1MB 문서 한도 안에서 안전하게 유지 (~700KB 이하 Base64)
-              for (let scalePass = 0; scalePass < 4; scalePass++) {
-                canvas.width = Math.max(320, width);
-                canvas.height = Math.max(240, height);
-                ctx.fillStyle = '#FFFFFF';
-                ctx.fillRect(0, 0, canvas.width, canvas.height);
-                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-
-                for (const quality of [0.82, 0.72, 0.62, 0.5, 0.4]) {
-                  dataUrl = canvas.toDataURL('image/jpeg', quality);
-                  if (dataUrl.length <= 720000) {
-                    resolve(dataUrl);
-                    return;
-                  }
+                if (width >= height) {
+                  height = Math.round((height * maxLimit) / width);
+                  width = maxLimit;
+                } else {
+                  width = Math.round((width * maxLimit) / height);
+                  height = maxLimit;
                 }
-                width = Math.round(width * 0.78);
-                height = Math.round(height * 0.78);
               }
 
+              canvas.width = width;
+              canvas.height = height;
+              ctx.fillStyle = '#FFFFFF';
+              ctx.fillRect(0, 0, width, height);
+              ctx.drawImage(img, 0, 0, width, height);
+
+              let quality = 0.82;
+              let dataUrl = canvas.toDataURL('image/jpeg', quality);
+              while (dataUrl.length > 720000 && quality > 0.35) {
+                quality -= 0.1;
+                dataUrl = canvas.toDataURL('image/jpeg', quality);
+              }
               resolve(dataUrl);
             } catch (err) {
               reject(err);
@@ -1652,126 +2077,8 @@
       });
     }
 
-    function parseVideoInfo(rawUrl) {
-      let safeOriginal = '';
-      try {
-        const parsed = new URL(rawUrl);
-        if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
-          safeOriginal = parsed.href;
-        }
-      } catch (err) {
-        return { embedUrl: '', originalUrl: '' };
-      }
-      if (!safeOriginal) return { embedUrl: '', originalUrl: '' };
-
-      // 유튜브 링크 변환
-      const ytMatch = safeOriginal.match(
-        /(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([A-Za-z0-9_-]{6,})/
-      );
-      if (ytMatch && ytMatch[1]) {
-        return {
-          embedUrl: `https://www.youtube.com/embed/${ytMatch[1]}`,
-          originalUrl: safeOriginal
-        };
-      }
-
-      // 구글 드라이브 링크 변환
-      const driveMatch = safeOriginal.match(/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]+)/);
-      if (driveMatch && driveMatch[1]) {
-        return {
-          embedUrl: `https://drive.google.com/file/d/${driveMatch[1]}/preview`,
-          originalUrl: safeOriginal
-        };
-      }
-      const driveOpenMatch = safeOriginal.match(/drive\.google\.com\/open\?id=([A-Za-z0-9_-]+)/);
-      if (driveOpenMatch && driveOpenMatch[1]) {
-        return {
-          embedUrl: `https://drive.google.com/file/d/${driveOpenMatch[1]}/preview`,
-          originalUrl: safeOriginal
-        };
-      }
-
-      return { embedUrl: '', originalUrl: safeOriginal };
-    }
-
-    document.getElementById('upload-form').addEventListener('submit', async e => {
-      e.preventDefault();
-      const titleInput = document.getElementById('upload-title');
-      const dateInput = document.getElementById('upload-date');
-      const fileInput = document.getElementById('upload-file');
-      const urlInput = document.getElementById('upload-video-url');
-      const submitBtn = document.getElementById('upload-submit-btn');
-
-      const title = titleInput.value.trim();
-      const rawDate = dateInput.value;
-      if (!title || !rawDate) return;
-
-      const formattedDate = rawDate.replace(/-/g, '.');
-      submitBtn.disabled = true;
-      submitBtn.textContent = '올리는 중...';
-
-      try {
-        let item = null;
-        if (state.uploadMode === 'photo') {
-          const file = fileInput.files && fileInput.files[0];
-          if (!file) {
-            showToast('사진 파일을 선택해 주세요.');
-            return;
-          }
-          const compressed = await compressImageToDataUrl(file);
-          if (compressed.length > 950000) {
-            showToast('사진 용량이 너무 커서 줄이지 못했어요. 다른 사진으로 시도해 주세요.');
-            return;
-          }
-          item = {
-            type: 'photo',
-            title,
-            date: formattedDate,
-            mediaUrl: compressed,
-            createdAtMs: Date.now()
-          };
-        } else {
-          const rawUrl = urlInput.value.trim();
-          const videoInfo = parseVideoInfo(rawUrl);
-          if (!videoInfo.originalUrl) {
-            showToast('올바른 영상 링크(https://...)를 입력해 주세요.');
-            return;
-          }
-          item = {
-            type: 'video',
-            title,
-            date: formattedDate,
-            mediaUrl: videoInfo.originalUrl,
-            createdAtMs: Date.now()
-          };
-        }
-
-        state.galleryPage = 1;
-        if (state.dbMode === 'firebase' && window.dbBridge) {
-          await window.dbBridge.saveGallery(item);
-        } else {
-          const localItem = { ...item, id: `local_${Date.now()}` };
-          state.gallery.unshift(localItem);
-          saveLocalArray(STORAGE_KEYS.gallery, state.gallery);
-          updateGalleryList();
-        }
-
-        titleInput.value = '';
-        fileInput.value = '';
-        urlInput.value = '';
-        closeUploadModal();
-        showToast('소중한 추억을 기록했어요!');
-      } catch (err) {
-        console.error('Upload error:', err);
-        showToast('업로드에 실패했어요. 잠시 후 다시 시도해 주세요.');
-      } finally {
-        submitBtn.disabled = false;
-        submitBtn.textContent = '추억 기록하기';
-      }
-    });
-
     /* =====================================================================
-     * 선생님 관리자 모드 & 삭제 확인 모달
+     * 선생님 관리자 모달 (메인 화면 하단 버튼 전용)
      * ===================================================================== */
     function openAdminModal() {
       renderAdminModalContent();
@@ -1794,72 +2101,72 @@
       if (state.isAdmin) {
         box.innerHTML = `
           <div class="space-y-4">
-            <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 space-y-1">
-              <p class="text-sm text-emerald-800 font-bold">관리자 모드 활성화 중</p>
-              <p class="text-xs text-emerald-700 break-all">${escapeHtml(state.adminEmail)}</p>
+            <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 text-sm text-emerald-900 space-y-1">
+              <p class="font-bold">관리자 모드가 켜져 있어요.</p>
+              <p class="text-xs text-emerald-800/80 break-all">${escapeHtml(state.adminEmail || ADMIN_EMAIL)}</p>
+              <p class="text-xs text-emerald-800/80 pt-1">각 페이지의 [삭제] 버튼과 학급일지 올리기 기능을 사용할 수 있어요.</p>
             </div>
-            <p class="text-sm text-muted break-keep">
-              각 페이지에 들어가면 방명록·포스트잇·사진 옆에 <span class="text-rose-700">삭제</span> 버튼이 표시됩니다.
-            </p>
-            <div class="flex justify-end gap-2 pt-1">
+            <div class="flex justify-end gap-2">
               <button type="button" onclick="closeAdminModal()" class="px-4 py-2 rounded-xl bg-cream text-ink text-sm">닫기</button>
               <button type="button" onclick="handleAdminLogout()" class="px-4 py-2 rounded-xl bg-ink text-paper text-sm hover:bg-ink/90 transition">로그아웃</button>
             </div>
           </div>
         `;
-      } else {
-        box.innerHTML = `
-          <form onsubmit="handleAdminLogin(event)" class="space-y-3.5">
-            <p class="text-sm text-muted break-keep">
-              ${state.dbMode === 'firebase'
-                ? 'Firebase에 등록된 선생님 계정으로 로그인하면 글을 삭제할 수 있어요.'
-                : '현재 임시 저장 모드입니다. Firebase가 연결되면 관리자 로그인으로 삭제할 수 있어요.'
-              }
-            </p>
-            <div>
-              <label class="block text-sm text-muted mb-1">이메일</label>
-              <input id="admin-email-input" type="email" required value="${escapeHtml(ADMIN_EMAIL)}" class="w-full px-4 py-2.5 rounded-xl bg-cream/60 border border-ink/10 focus:outline-none focus:border-ink/30 text-sm" />
-            </div>
-            <div>
-              <label class="block text-sm text-muted mb-1">비밀번호</label>
-              <input id="admin-password-input" type="password" required placeholder="관리자 비밀번호" class="w-full px-4 py-2.5 rounded-xl bg-cream/60 border border-ink/10 focus:outline-none focus:border-ink/30 text-sm" />
-            </div>
-            <p id="admin-error-msg" class="hidden text-xs text-rose-600"></p>
-            <div class="flex justify-end gap-2 pt-1">
-              <button type="button" onclick="closeAdminModal()" class="px-4 py-2 rounded-xl text-muted hover:bg-cream text-sm">취소</button>
-              <button id="admin-login-btn" type="submit" class="px-5 py-2 rounded-xl bg-ink text-paper hover:bg-ink/90 transition text-sm">로그인</button>
-            </div>
-          </form>
-        `;
-      }
-    }
-
-    async function handleAdminLogin(event) {
-      event.preventDefault();
-      const email = document.getElementById('admin-email-input').value.trim();
-      const password = document.getElementById('admin-password-input').value;
-      const errEl = document.getElementById('admin-error-msg');
-      const btn = document.getElementById('admin-login-btn');
-
-      if (state.dbMode !== 'firebase' || !window.dbBridge) {
-        if (errEl) {
-          errEl.textContent = 'Firebase가 연결된 실제 사이트에서만 관리자 로그인이 동작해요.';
-          errEl.classList.remove('hidden');
-        }
         return;
       }
+
+      box.innerHTML = `
+        <form id="admin-login-form" class="space-y-3.5">
+          <div>
+            <label class="block text-sm text-muted mb-1">선생님 이메일</label>
+            <input id="admin-email-input" type="email" required value="${escapeHtml(ADMIN_EMAIL)}"
+              class="w-full px-4 py-2.5 rounded-xl bg-cream/60 border border-ink/10 focus:outline-none focus:border-ink/30 text-sm" />
+          </div>
+          <div>
+            <label class="block text-sm text-muted mb-1">비밀번호</label>
+            <input id="admin-password-input" type="password" required placeholder="관리자 비밀번호"
+              class="w-full px-4 py-2.5 rounded-xl bg-cream/60 border border-ink/10 focus:outline-none focus:border-ink/30 text-sm" />
+          </div>
+          <p id="admin-login-error" class="hidden text-xs text-rose-600"></p>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeAdminModal()" class="px-4 py-2 rounded-xl text-muted hover:bg-cream text-sm">취소</button>
+            <button id="admin-submit-btn" type="submit" class="px-5 py-2 rounded-xl bg-ink text-paper hover:bg-ink/90 transition text-sm">로그인</button>
+          </div>
+        </form>
+      `;
+
+      document.getElementById('admin-login-form').addEventListener('submit', handleAdminLoginSubmit);
+    }
+
+    async function handleAdminLoginSubmit(e) {
+      e.preventDefault();
+      const email = document.getElementById('admin-email-input').value.trim();
+      const password = document.getElementById('admin-password-input').value;
+      const errEl = document.getElementById('admin-login-error');
+      const btn = document.getElementById('admin-submit-btn');
 
       errEl.classList.add('hidden');
       btn.disabled = true;
       btn.textContent = '확인 중...';
 
       try {
-        await window.dbBridge.loginAdmin(email, password);
-        closeAdminModal();
-        showToast('선생님 관리자 모드가 켜졌어요!');
+        if (state.dbMode === 'firebase' && window.dbBridge) {
+          await window.dbBridge.loginAdmin(email, password);
+          closeAdminModal();
+          showToast('선생님 관리자 모드가 켜졌어요!');
+        } else {
+          if (email.toLowerCase() === ADMIN_EMAIL.toLowerCase() && password.length >= 1) {
+            setAdminState(true, email);
+            closeAdminModal();
+            showToast('임시 모드에서 관리자 테스트가 켜졌어요!');
+          } else {
+            errEl.textContent = '관리자 이메일을 확인해 주세요.';
+            errEl.classList.remove('hidden');
+          }
+        }
       } catch (err) {
-        console.error('Admin login error:', err);
-        errEl.textContent = '이메일 또는 비밀번호를 다시 확인해 주세요.';
+        console.error(err);
+        errEl.textContent = '이메일 또는 비밀번호가 올바르지 않아요.';
         errEl.classList.remove('hidden');
       } finally {
         btn.disabled = false;
@@ -1869,7 +2176,7 @@
 
     async function handleAdminLogout() {
       try {
-        if (window.dbBridge) {
+        if (state.dbMode === 'firebase' && window.dbBridge) {
           await window.dbBridge.logoutAdmin();
         } else {
           setAdminState(false, '');
@@ -1877,24 +2184,28 @@
         closeAdminModal();
         showToast('관리자 모드를 종료했어요.');
       } catch (err) {
-        console.error('Admin logout error:', err);
-        showToast('로그아웃 중 문제가 발생했어요.');
+        console.error(err);
+        showToast('로그아웃 중 오류가 발생했어요.');
       }
     }
 
+    /* =====================================================================
+     * 삭제 확인 모달 (alert / confirm 대신 커스텀 모달 사용)
+     * ===================================================================== */
     function requestDeleteFromEl(btnEl) {
       const type = btnEl.dataset.type;
       const id = btnEl.dataset.id;
       if (!type || !id) return;
 
-      state.pendingDelete = { type, id };
-      const labelMap = {
+      const messages = {
         guestbook: '이 방명록을 삭제할까요?',
         postit: '이 포스트잇을 삭제할까요?',
-        gallery: '이 사진/영상을 삭제할까요?'
+        gallery: '이 사진/영상을 삭제할까요?',
+        diary: '이 학급일지를 삭제할까요?'
       };
-      document.getElementById('confirm-message').textContent = labelMap[type] || '정말 삭제할까요?';
 
+      state.pendingDelete = { type, id };
+      document.getElementById('confirm-message').textContent = messages[type] || '정말 삭제할까요?';
       const modal = document.getElementById('confirm-modal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
@@ -1912,9 +2223,6 @@
       const pending = state.pendingDelete;
       if (!pending) return;
 
-      const btn = document.getElementById('confirm-delete-btn');
-      btn.disabled = true;
-
       try {
         if (state.dbMode === 'firebase' && window.dbBridge) {
           await window.dbBridge.deleteItem(pending.type, pending.id);
@@ -1923,119 +2231,27 @@
             state.guestbook = state.guestbook.filter(i => String(i.id) !== String(pending.id));
             saveLocalArray(STORAGE_KEYS.guestbook, state.guestbook);
           } else if (pending.type === 'postit') {
-            const all = loadLocalArray(STORAGE_KEYS.postits).filter(i => String(i.id) !== String(pending.id));
-            saveLocalArray(STORAGE_KEYS.postits, all);
-            applyPostitsToStudents(all);
+            const nextNotes = getAllPostitsFlat().filter(i => String(i.id) !== String(pending.id));
+            applyPostitsToStudents(nextNotes);
+            saveLocalArray(STORAGE_KEYS.postits, nextNotes);
           } else if (pending.type === 'gallery') {
             state.gallery = state.gallery.filter(i => String(i.id) !== String(pending.id));
             saveLocalArray(STORAGE_KEYS.gallery, state.gallery);
+          } else if (pending.type === 'diary') {
+            state.diaries = state.diaries.filter(i => String(i.id) !== String(pending.id));
+            saveLocalArray(STORAGE_KEYS.diaries, state.diaries);
           }
           refreshVisibleData();
+        }
+        if (pending.type === 'diary' && String(state.selectedDiaryId) === String(pending.id)) {
+          state.selectedDiaryId = null;
         }
         closeConfirmModal();
         showToast('삭제했어요.');
       } catch (err) {
-        console.error('Delete error:', err);
+        console.error(err);
         showToast('삭제 권한이 없거나 오류가 발생했어요.');
-      } finally {
-        btn.disabled = false;
       }
-    }
-
-    /* =====================================================================
-     * 공용 유틸리티 (토스트 · 페이지네이션 · 보안 이스케이프)
-     * ===================================================================== */
-    let toastTimer = null;
-    function showToast(msg) {
-      const toast = document.getElementById('toast');
-      if (!toast) return;
-      toast.textContent = msg;
-      toast.classList.remove('hidden');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        toast.classList.add('hidden');
-      }, 2600);
-    }
-
-    // 공용 페이지네이션 번호 계산 (페이지가 많으면 말줄임표 표시)
-    function getPaginationNumbers(current, total) {
-      if (total <= 5) {
-        return Array.from({ length: total }, (_, i) => i + 1);
-      }
-      const pages = [1];
-      const start = Math.max(2, current - 1);
-      const end = Math.min(total - 1, current + 1);
-      if (start > 2) pages.push('...');
-      for (let i = start; i <= end; i++) pages.push(i);
-      if (end < total - 1) pages.push('...');
-      pages.push(total);
-      return pages;
-    }
-
-    // 공용 페이지네이션 UI 렌더링 (1페이지 이하면 숨김)
-    function buildPaginationHtml(currentPage, totalItems, perPage, handlerName) {
-      const totalPages = Math.ceil(totalItems / perPage);
-      if (totalPages <= 1) return '';
-
-      const pageTokens = getPaginationNumbers(currentPage, totalPages);
-      const isFirst = currentPage <= 1;
-      const isLast = currentPage >= totalPages;
-
-      return `
-        <div class="pt-5 flex flex-col items-center gap-2">
-          <div class="flex items-center justify-center gap-1.5 flex-wrap">
-            <button type="button" onclick="${handlerName}(${currentPage - 1})" ${isFirst ? 'disabled' : ''}
-              aria-label="이전 페이지"
-              class="min-w-[40px] min-h-[40px] px-2.5 rounded-xl bg-paper border border-ink/10 text-ink hover:bg-cream disabled:opacity-35 disabled:cursor-not-allowed transition text-base shadow-sm">
-              ‹
-            </button>
-            ${pageTokens.map(token => token === '...'
-              ? `<span class="px-1.5 text-muted text-sm select-none">···</span>`
-              : `<button type="button" onclick="${handlerName}(${token})"
-                  aria-current="${token === currentPage ? 'page' : 'false'}"
-                  class="min-w-[40px] min-h-[40px] px-3 rounded-xl border text-sm sm:text-base transition shadow-sm ${
-                    token === currentPage
-                      ? 'bg-ink text-paper border-ink font-bold'
-                      : 'bg-paper text-ink/80 border-ink/10 hover:bg-cream'
-                  }">
-                  ${token}
-                </button>`
-            ).join('')}
-            <button type="button" onclick="${handlerName}(${currentPage + 1})" ${isLast ? 'disabled' : ''}
-              aria-label="다음 페이지"
-              class="min-w-[40px] min-h-[40px] px-2.5 rounded-xl bg-paper border border-ink/10 text-ink hover:bg-cream disabled:opacity-35 disabled:cursor-not-allowed transition text-base shadow-sm">
-              ›
-            </button>
-          </div>
-          <p class="text-xs text-muted">${currentPage} / ${totalPages} 페이지 · 총 ${totalItems}개</p>
-        </div>
-      `;
-    }
-
-    // 페이지 이동 시 목록 상단으로 부드럽게 스크롤
-    function scrollToSectionTop(elementId) {
-      const el = document.getElementById(elementId);
-      if (!el) return;
-      const top = el.getBoundingClientRect().top + window.scrollY - 24;
-      window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
-    }
-
-    function escapeHtml(str) {
-      return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
-
-    function sanitizeMediaUrl(url) {
-      const trimmed = String(url || '').trim();
-      if (!trimmed) return '';
-      if (/^(https?:\/\/|data:image\/|images\/|\.\/)/i.test(trimmed)) {
-        return escapeHtml(trimmed);
-      }
-      return '';
     }
 
     // ESC 키로 열려 있는 팝업 닫기
@@ -2043,24 +2259,25 @@
       if (e.key !== 'Escape') return;
       closeLightbox();
       closeUploadModal();
+      closeDiaryModal();
       closeAdminModal();
       closeConfirmModal();
     });
 
-    // Firebase 응답 전에도 로컬 데이터가 보이도록 기본 로드
+    // Firebase 연결 전에도 즉시 화면 표시
     loadAllFromLocal();
   </script>
 
-  <!-- ==================== Firebase 실시간 공유 모듈 ==================== -->
+  <!-- ==================== Firebase 실시간 공유 연동 모듈 ==================== -->
   <script type="module">
-    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
     import {
       getAuth,
       signInAnonymously,
       signInWithEmailAndPassword,
       signOut,
       onAuthStateChanged
-    } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
+    } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
     import {
       getFirestore,
       collection,
@@ -2068,50 +2285,34 @@
       deleteDoc,
       doc,
       onSnapshot
-    } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+    } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
     const COL_MAP = {
       guestbook: 'guestbook',
       postit: 'postits',
-      gallery: 'gallery'
+      gallery: 'gallery',
+      diary: 'diaries'
     };
-
-    let unsubscribers = [];
-    let anonAttempted = false;
-    let listenersStarted = false;
-
-    function clearListeners() {
-      unsubscribers.forEach(fn => {
-        try { fn(); } catch (_) {}
-      });
-      unsubscribers = [];
-      listenersStarted = false;
-    }
 
     function getColRef(db, colName) {
       return collection(db, ...FIRESTORE_BASE_PATH, colName);
     }
 
-    function startRealtimeListeners(db) {
-      if (listenersStarted) return;
-      listenersStarted = true;
+    let unsubscribers = [];
 
-      const watchCol = (colName) => {
+    function startListeners(db) {
+      unsubscribers.forEach(fn => { try { fn(); } catch {} });
+      unsubscribers = [];
+
+      const watchCol = colName => {
         const unsub = onSnapshot(
           getColRef(db, colName),
-          snapshot => {
-            const list = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+          snap => {
+            const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
             handleFirebaseDataUpdate(colName, list);
-            if (state.dbMode !== 'firebase') {
-              setDbStatus('firebase', '실시간 공유 중');
-            }
           },
-          error => {
-            console.warn(`Firestore listener fallback (${colName}):`, error);
-            if (state.dbMode !== 'firebase') {
-              setDbStatus('local', '임시 저장 모드');
-              loadAllFromLocal();
-            }
+          err => {
+            console.warn(`Firestore (${colName}) listener error:`, err.code || err.message);
           }
         );
         unsubscribers.push(unsub);
@@ -2120,6 +2321,7 @@
       watchCol('guestbook');
       watchCol('postits');
       watchCol('gallery');
+      watchCol('diaries');
       setDbStatus('firebase', '실시간 공유 중');
     }
 
@@ -2132,44 +2334,30 @@
         saveGuestbook: entry => addDoc(getColRef(db, 'guestbook'), entry),
         savePostit: note => addDoc(getColRef(db, 'postits'), note),
         saveGallery: item => addDoc(getColRef(db, 'gallery'), item),
+        saveDiary: entry => addDoc(getColRef(db, 'diaries'), entry),
         deleteItem: (type, id) => {
           const colName = COL_MAP[type];
-          if (!colName) throw new Error('Unknown collection type');
-          return deleteDoc(doc(db, ...FIRESTORE_BASE_PATH, colName, String(id)));
+          if (!colName) return Promise.reject(new Error('Unknown collection'));
+          return deleteDoc(doc(db, ...FIRESTORE_BASE_PATH, colName, id));
         },
-        loginAdmin: async (email, password) => {
-          if (email.toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
-            throw new Error('Unauthorized admin email');
-          }
-          await signInWithEmailAndPassword(auth, email, password);
-        },
+        loginAdmin: (email, password) => signInWithEmailAndPassword(auth, email, password),
         logoutAdmin: async () => {
           await signOut(auth);
+          await signInAnonymously(auth);
         }
       };
 
       onAuthStateChanged(auth, async user => {
         try {
-          if (!user) {
-            setAdminState(false, '');
-            if (!anonAttempted) {
-              anonAttempted = true;
-              await signInAnonymously(auth);
-            } else {
-              clearListeners();
-              setDbStatus('local', '임시 저장 모드');
-            }
-            return;
+          if (user) {
+            const isTeacher = Boolean(user.email && user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase());
+            setAdminState(isTeacher, user.email || '');
+            startListeners(db);
+          } else {
+            await signInAnonymously(auth);
           }
-
-          const isAdminUser = Boolean(
-            user.email && user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()
-          );
-          setAdminState(isAdminUser, isAdminUser ? user.email : '');
-          startRealtimeListeners(db);
         } catch (err) {
-          console.warn('Auth fallback to local mode:', err);
-          clearListeners();
+          console.warn('Firebase auth fallback to local mode:', err);
           setDbStatus('local', '임시 저장 모드');
           loadAllFromLocal();
         }
